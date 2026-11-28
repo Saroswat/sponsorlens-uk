@@ -44,5 +44,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Claude local settings
+# Claude local settings (machine-specific)
 .claude/settings.local.json
+.claude/launch.json
