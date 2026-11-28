@@ -3,16 +3,19 @@
 import hashlib
 import json
 import logging
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
 from sponsorlens.models import OccupationRule, ReferenceSnapshot, SocIndexEntry
+from sponsorlens.soc.appendix import parse_appendix, parse_thresholds
 from sponsorlens.soc.coding_index import parse_coding_index
+from sponsorlens.soc.sources import APPENDIX_SKILLED_OCCUPATIONS_URL
 
 log = logging.getLogger(__name__)
 
@@ -101,4 +104,52 @@ def ingest_coding_index(
     )
 
 
-_ = OccupationRule  # used by the appendix ingest below
+def ingest_appendix(
+    session: Session,
+    appendix_occupations: dict[str, Any],
+    appendix_skilled_worker: dict[str, Any],
+    *,
+    retrieved_at: datetime,
+    source_url: str = APPENDIX_SKILLED_OCCUPATIONS_URL,
+) -> SnapshotResult:
+    """Store a snapshot of Appendix Skilled Occupations plus the Skilled Worker thresholds."""
+    canonical = json.dumps(
+        [appendix_occupations.get("details", {}).get("body"), appendix_skilled_worker.get("details", {}).get("body")],
+        sort_keys=True,
+    ).encode("utf-8")
+    sha = hashlib.sha256(canonical).hexdigest()
+    previous = latest_reference_snapshot(session, APPENDIX)
+    if previous is not None and previous.sha256 == sha:
+        return SnapshotResult(
+            dataset=APPENDIX, status="unchanged", snapshot_id=previous.id,
+            row_count=previous.row_count, published=previous.published,
+        )
+    parsed = parse_appendix(appendix_occupations)
+    thresholds = parse_thresholds(appendix_skilled_worker)
+    try:
+        snap = ReferenceSnapshot(
+            dataset=APPENDIX, retrieved_at=retrieved_at, source_url=source_url, sha256=sha,
+            published=parsed.public_updated_at, row_count=len(parsed.rules),
+            meta_json=json.dumps(
+                {
+                    "thresholds": thresholds,
+                    "tables_found": parsed.tables_found,
+                    "appendix_skilled_worker_updated": appendix_skilled_worker.get("public_updated_at"),
+                }
+            ),
+        )
+        session.add(snap)
+        session.flush()
+        session.execute(
+            insert(OccupationRule),
+            [{"snapshot_id": snap.id, **asdict(r)} for r in parsed.rules],
+        )
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    log.info("Appendix snapshot %s: %s rules, thresholds %s", snap.id, len(parsed.rules), thresholds)
+    return SnapshotResult(
+        dataset=APPENDIX, status="ingested", snapshot_id=snap.id,
+        row_count=len(parsed.rules), published=parsed.public_updated_at,
+    )
