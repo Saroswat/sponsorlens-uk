@@ -11,11 +11,13 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
     MetaData,
     String,
+    Text,
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -80,3 +82,15 @@ class Licence(Base):
             postgresql_where=text("removed_snapshot_id IS NULL"),
         ),
     )
+
+
+class ApiCache(Base):
+    """Cached external API responses (e.g. Companies House), shared across processes."""
+
+    __tablename__ = "api_cache"
+
+    key: Mapped[str] = mapped_column(String(300), primary_key=True)
+    status: Mapped[int] = mapped_column(Integer)
+    body: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[float] = mapped_column(Float)  # unix seconds
+    expires_at: Mapped[float] = mapped_column(Float, index=True)
