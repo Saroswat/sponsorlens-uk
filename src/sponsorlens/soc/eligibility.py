@@ -97,15 +97,19 @@ def check_occupation_eligibility(
     elif "3" in tables:
         status = "eligible_pay_scale"
         going_rate_text = by_table["3"].going_rate_text
-        caveats.append("The going rate for this occupation depends on the national pay scale grade.")
+        caveats.append(
+            "The going rate for this occupation depends on the national pay scale grade."
+        )
     elif set(tables) & TRANSITIONAL_TABLES:
         status = "transitional_only"
         caveats.append(
             "This occupation is listed only for applicants who already held permission before "
-            "22 July 2025. A new applicant can generally be sponsored for it only if the role is on "
-            "the Temporary Shortage List."
+            "22 July 2025. A new applicant can generally be sponsored for it only if the role "
+            "is on the Temporary Shortage List."
         )
-        going_rate_text = next((by_table[t].going_rate_text for t in tables if by_table[t].going_rate_text), None)
+        going_rate_text = next(
+            (by_table[t].going_rate_text for t in tables if by_table[t].going_rate_text), None
+        )
     else:
         status = "not_listed"
         caveats.append("This SOC code does not appear in Appendix Skilled Occupations.")
@@ -115,10 +119,14 @@ def check_occupation_eligibility(
     counted_hours = min(hours, MAX_COUNTED_HOURS) if hours else None
     counted_salary = None
     if salary is not None:
-        counted_salary = salary * counted_hours / hours if hours and hours > MAX_COUNTED_HOURS else salary
+        counted_salary = (
+            salary * counted_hours / hours if hours and hours > MAX_COUNTED_HOURS else salary
+        )
     pro_rated = None
     if going_rate is not None:
-        pro_rated = going_rate * (counted_hours / STANDARD_HOURS) if counted_hours else float(going_rate)
+        pro_rated = (
+            going_rate * (counted_hours / STANDARD_HOURS) if counted_hours else float(going_rate)
+        )
 
     meets_rate = meets_threshold = meets_both = None
     required = shortfall = None

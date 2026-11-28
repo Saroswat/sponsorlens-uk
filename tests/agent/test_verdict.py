@@ -139,3 +139,80 @@ def test_strict_schema_keeps_fields_named_like_keywords():
 def test_draft_round_trips_through_json():
     d = draft()
     assert VerdictDraft.model_validate_json(d.model_dump_json()) == d
+
+
+def _soc(low=False, codes=("2131",)):
+    from sponsorlens.soc.classify import SocClassification, SocPick
+
+    return SocClassification(
+        job_title="PM",
+        candidates=[
+            SocPick(soc_code=c, title="t", confidence=0.3 if low else 0.8, reason="r")
+            for c in codes
+        ],
+        low_confidence=low,
+        note=None,
+        embeddings_used=True,
+        index_version="v14",
+    )
+
+
+def _elig(code="2131"):
+    from sponsorlens.soc.eligibility import OccupationEligibility, SalaryComparison
+
+    return OccupationEligibility(
+        soc_code=code,
+        occupation_title="IT project managers",
+        status="eligible",
+        tables=["1"],
+        salary=SalaryComparison(
+            advertised_salary=60000,
+            hours=None,
+            counted_hours=None,
+            counted_salary=60000,
+            going_rate=58200,
+            going_rate_pro_rated=58200,
+            general_threshold=41700,
+            required_salary=58200,
+            meets_going_rate=True,
+            meets_general_threshold=True,
+            meets_both=True,
+            shortfall=0,
+        ),
+        going_rate_text=None,
+        caveats=[],
+        links=[],
+        appendix_published=None,
+        data_retrieved="2026-11-28",
+    )
+
+
+def test_role_eligibility_added_from_tool_results():
+    from sponsorlens.agent.verdict import ROLE_CAVEAT
+
+    v = Verdict.from_draft(draft(), register_date=None, soc=_soc(), eligibility=[_elig()])
+    assert v.soc_candidates[0].soc_code == "2131"
+    assert v.occupation_eligibility.status == "eligible"
+    assert v.salary_vs_going_rate.meets_both is True
+    assert ROLE_CAVEAT in v.caveats
+
+
+def test_low_soc_confidence_withholds_eligibility():
+    from sponsorlens.agent.verdict import LOW_SOC_CONFIDENCE_CAVEAT
+
+    v = Verdict.from_draft(draft(), register_date=None, soc=_soc(low=True), eligibility=[_elig()])
+    assert v.occupation_eligibility is None and v.salary_vs_going_rate is None
+    assert v.soc_low_confidence is True
+    assert LOW_SOC_CONFIDENCE_CAVEAT in v.caveats
+
+
+def test_eligibility_for_unproposed_code_is_ignored():
+    v = Verdict.from_draft(
+        draft(), register_date=None, soc=_soc(codes=("2440",)), eligibility=[_elig("2131")]
+    )
+    assert v.occupation_eligibility is None
+
+
+def test_eligibility_without_classification_is_ignored():
+    v = Verdict.from_draft(draft(), register_date=None, soc=None, eligibility=[_elig()])
+    assert v.occupation_eligibility is None and v.soc_candidates == []

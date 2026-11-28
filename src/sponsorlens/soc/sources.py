@@ -71,13 +71,21 @@ def discover_coding_index(client: httpx.Client) -> SourceFile:
         match = _EXCEL_NAME.search(url)
         if match:
             d = match.group(1)
-            published = f"{d[:4]}-{d[4:6]}-{d[6:]}" + (f" {match.group(2)}" if match.group(2) else "")
+            published = f"{d[:4]}-{d[4:6]}-{d[6:]}" + (
+                f" {match.group(2)}" if match.group(2) else ""
+            )
             return SourceFile(url=url, published=published)
     raise SourceDiscoveryError("No SOC 2020 coding index Excel link found on the ONS page")
 
 
-def download(client: httpx.Client, url: str, dest_dir: Path, name_prefix: str, suffix: str,
-             allowed_hosts: set[str]) -> tuple[Path, str]:
+def download(
+    client: httpx.Client,
+    url: str,
+    dest_dir: Path,
+    name_prefix: str,
+    suffix: str,
+    allowed_hosts: set[str],
+) -> tuple[Path, str]:
     """Stream `url` to dest_dir/<prefix>_<date>_<sha12><suffix>; returns (path, sha256)."""
     if urlparse(url).scheme != "https" or urlparse(url).hostname not in allowed_hosts:
         raise SourceDiscoveryError(f"Refusing to download from {url!r}")

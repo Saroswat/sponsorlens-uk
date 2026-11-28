@@ -152,6 +152,25 @@ def _print_verdict(run) -> None:  # type: ignore[no-untyped-def]
     typer.echo("\nCaveats:")
     for c in v.caveats:
         typer.echo(f"  - {c}")
+    if v.soc_candidates:
+        typer.echo("\nRole (SOC 2020, indicative):")
+        for p in v.soc_candidates:
+            typer.echo(f"  - {p.soc_code} {p.title} (confidence {p.confidence:.2f}): {p.reason}")
+    if v.occupation_eligibility:
+        e = v.occupation_eligibility
+        s = e.salary
+        typer.echo(f"  Eligibility: {e.status} (tables {', '.join(e.tables) or '-'})")
+        if s.going_rate:
+            line = f"  Going rate GBP {s.going_rate:,}"
+            if s.going_rate_pro_rated and s.hours:
+                line += f" (pro-rated {s.going_rate_pro_rated:,.0f} for {s.hours:g}h)"
+            line += f"; general threshold GBP {s.general_threshold:,}"
+            typer.echo(line)
+        if s.advertised_salary is not None and s.meets_both is not None:
+            verdict = "meets both" if s.meets_both else f"short by GBP {s.shortfall:,.0f}"
+            typer.echo(f"  Advertised GBP {s.advertised_salary:,.0f}: {verdict}")
+    elif v.soc_low_confidence:
+        typer.echo("  No eligibility answer: role classification was not confident.")
     if v.register_date:
         typer.echo(f"\nRegister date: {v.register_date}")
     typer.echo(
@@ -197,10 +216,13 @@ def check(
         )
 
     with make_client() as http:
+        from sponsorlens.soc.embeddings import FastEmbedder
+
         ctx = ToolContext(
             session_factory=session_factory,
             companies_house=CompaniesHouseClient(ch_key, session_factory, http=http),
             http=http,
+            embedder=FastEmbedder(cache_dir=settings.data_dir / "models"),
         )
         try:
             run = run_agent(
@@ -267,7 +289,9 @@ def ingest_soc(
             client, found.url, settings.raw_dir, "soc_coding_index", ".xlsx", {ONS_HOST}
         )
         with session_factory() as session:
-            r1 = ingest_coding_index(session, path, source_url=found.url, retrieved_at=now, sha256=sha)
+            r1 = ingest_coding_index(
+                session, path, source_url=found.url, retrieved_at=now, sha256=sha
+            )
         typer.echo(r1.model_dump_json())
 
         aso = client.get(APPENDIX_SKILLED_OCCUPATIONS_URL)
@@ -283,3 +307,22 @@ def ingest_soc(
         with session_factory() as session:
             n = compute_index_embeddings(session, embedder)
         typer.echo(f"embedded {n} index entries")
+
+
+@app.command()
+def eligibility(
+    soc_code: Annotated[str, typer.Argument(help="4-digit SOC 2020 code.")],
+    salary: Annotated[float | None, typer.Option(help="Annual salary in GBP.")] = None,
+    hours: Annotated[float | None, typer.Option(help="Weekly hours.")] = None,
+) -> None:
+    """Indicative occupation eligibility and salary check (no API calls)."""
+    from sponsorlens.soc.eligibility import EligibilityDataMissing, check_occupation_eligibility
+
+    _, session_factory = _setup(verbose=False)
+    try:
+        with session_factory() as session:
+            result = check_occupation_eligibility(session, soc_code, salary=salary, hours=hours)
+    except (ValueError, EligibilityDataMissing) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(result.model_dump_json(indent=2))

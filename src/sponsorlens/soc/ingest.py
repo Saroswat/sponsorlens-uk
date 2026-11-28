@@ -50,20 +50,32 @@ def latest_reference_snapshot(session: Session, dataset: str) -> ReferenceSnapsh
 
 
 def ingest_coding_index(
-    session: Session, path: Path, *, source_url: str, retrieved_at: datetime, sha256: str | None = None
+    session: Session,
+    path: Path,
+    *,
+    source_url: str,
+    retrieved_at: datetime,
+    sha256: str | None = None,
 ) -> SnapshotResult:
     sha = sha256 or file_sha256(path)
     previous = latest_reference_snapshot(session, CODING_INDEX)
     if previous is not None and previous.sha256 == sha:
         return SnapshotResult(
-            dataset=CODING_INDEX, status="unchanged", snapshot_id=previous.id,
-            row_count=previous.row_count, published=previous.published,
+            dataset=CODING_INDEX,
+            status="unchanged",
+            snapshot_id=previous.id,
+            row_count=previous.row_count,
+            published=previous.published,
         )
     parsed = parse_coding_index(path)
     try:
         snap = ReferenceSnapshot(
-            dataset=CODING_INDEX, retrieved_at=retrieved_at, source_url=source_url, sha256=sha,
-            published=parsed.version_label, row_count=len(parsed.entries),
+            dataset=CODING_INDEX,
+            retrieved_at=retrieved_at,
+            source_url=source_url,
+            sha256=sha,
+            published=parsed.version_label,
+            row_count=len(parsed.entries),
             meta_json=json.dumps({"skipped_rows": parsed.skipped}),
         )
         session.add(snap)
@@ -99,8 +111,11 @@ def ingest_coding_index(
         raise
     log.info("Coding index snapshot %s: %s entries (%s)", snap.id, len(rows), parsed.version_label)
     return SnapshotResult(
-        dataset=CODING_INDEX, status="ingested", snapshot_id=snap.id,
-        row_count=len(rows), published=parsed.version_label,
+        dataset=CODING_INDEX,
+        status="ingested",
+        snapshot_id=snap.id,
+        row_count=len(rows),
+        published=parsed.version_label,
     )
 
 
@@ -114,27 +129,39 @@ def ingest_appendix(
 ) -> SnapshotResult:
     """Store a snapshot of Appendix Skilled Occupations plus the Skilled Worker thresholds."""
     canonical = json.dumps(
-        [appendix_occupations.get("details", {}).get("body"), appendix_skilled_worker.get("details", {}).get("body")],
+        [
+            appendix_occupations.get("details", {}).get("body"),
+            appendix_skilled_worker.get("details", {}).get("body"),
+        ],
         sort_keys=True,
     ).encode("utf-8")
     sha = hashlib.sha256(canonical).hexdigest()
     previous = latest_reference_snapshot(session, APPENDIX)
     if previous is not None and previous.sha256 == sha:
         return SnapshotResult(
-            dataset=APPENDIX, status="unchanged", snapshot_id=previous.id,
-            row_count=previous.row_count, published=previous.published,
+            dataset=APPENDIX,
+            status="unchanged",
+            snapshot_id=previous.id,
+            row_count=previous.row_count,
+            published=previous.published,
         )
     parsed = parse_appendix(appendix_occupations)
     thresholds = parse_thresholds(appendix_skilled_worker)
     try:
         snap = ReferenceSnapshot(
-            dataset=APPENDIX, retrieved_at=retrieved_at, source_url=source_url, sha256=sha,
-            published=parsed.public_updated_at, row_count=len(parsed.rules),
+            dataset=APPENDIX,
+            retrieved_at=retrieved_at,
+            source_url=source_url,
+            sha256=sha,
+            published=parsed.public_updated_at,
+            row_count=len(parsed.rules),
             meta_json=json.dumps(
                 {
                     "thresholds": thresholds,
                     "tables_found": parsed.tables_found,
-                    "appendix_skilled_worker_updated": appendix_skilled_worker.get("public_updated_at"),
+                    "appendix_skilled_worker_updated": appendix_skilled_worker.get(
+                        "public_updated_at"
+                    ),
                 }
             ),
         )
@@ -148,8 +175,13 @@ def ingest_appendix(
     except Exception:
         session.rollback()
         raise
-    log.info("Appendix snapshot %s: %s rules, thresholds %s", snap.id, len(parsed.rules), thresholds)
+    log.info(
+        "Appendix snapshot %s: %s rules, thresholds %s", snap.id, len(parsed.rules), thresholds
+    )
     return SnapshotResult(
-        dataset=APPENDIX, status="ingested", snapshot_id=snap.id,
-        row_count=len(parsed.rules), published=parsed.public_updated_at,
+        dataset=APPENDIX,
+        status="ingested",
+        snapshot_id=snap.id,
+        row_count=len(parsed.rules),
+        published=parsed.public_updated_at,
     )

@@ -37,7 +37,9 @@ class FakeEmbedder:
 def loaded(session_factory, fixtures_dir):
     clear_soc_cache()
     with session_factory() as s:
-        ingest_coding_index(s, fixtures_dir / "soc_coding_index_sample.xlsx", source_url="x", retrieved_at=NOW)
+        ingest_coding_index(
+            s, fixtures_dir / "soc_coding_index_sample.xlsx", source_url="x", retrieved_at=NOW
+        )
     yield session_factory
     clear_soc_cache()
 
@@ -68,8 +70,18 @@ def test_duties_disambiguate_vague_title(loaded):
     emb = FakeEmbedder()
     with loaded() as s:
         compute_index_embeddings(s, emb)
-    it = retrieve(loaded, "Project Manager", "Deliver software and IT infrastructure projects; computing systems", embedder=emb)
-    build = retrieve(loaded, "Project Manager", "Run building construction sites and subcontractors", embedder=emb)
+    it = retrieve(
+        loaded,
+        "Project Manager",
+        "Deliver software and IT infrastructure projects; computing systems",
+        embedder=emb,
+    )
+    build = retrieve(
+        loaded,
+        "Project Manager",
+        "Run building construction sites and subcontractors",
+        embedder=emb,
+    )
     assert it.embeddings_used and build.embeddings_used
     it_codes = [c.soc_code for c in it.candidates[:3]]
     build_codes = [c.soc_code for c in build.candidates[:3]]

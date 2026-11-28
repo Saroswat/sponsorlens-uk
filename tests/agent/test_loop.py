@@ -258,3 +258,18 @@ def test_metrics_log_has_no_advert_text(ctx, caplog):
     assert payload["verdict"] == "licensed_match"
     assert {"confidence", "latency_s", "input_tokens", "output_tokens", "steps"} <= set(payload)
     assert "Tesco" not in record.getMessage() and "Analyst" not in record.getMessage()
+
+
+def test_classifier_usage_counts_toward_run_cost(ctx):
+    ctx.extra_usage.append(
+        {
+            "input_tokens": 500,
+            "output_tokens": 100,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+        }
+    )
+    client = FakeClient([tool_response(SEARCH), text_response(verdict_payload())])
+    run = run_agent(ADVERT, ctx=ctx, client=client, model="claude-sonnet-5-5")
+    assert run.usage.input_tokens == 2500 and run.usage.output_tokens == 500
+    assert ctx.anthropic_client is client and ctx.model == "claude-sonnet-5-5"

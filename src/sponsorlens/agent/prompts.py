@@ -22,7 +22,13 @@ both a brand and a legal name, search for each. Try sensible variants (with or w
 or brand name (companies_house_search), or to find previous names of a renamed company \
 (companies_house_profile), then search the register for those names too. Skip it when the \
 register match is already exact and unambiguous.
-4. Decide, using these verdicts:
+4. Role eligibility (indicative): if the advert names a role, call classify_soc with the job \
+title and the duties text. If it is not low_confidence, call check_occupation_eligibility with \
+the top code, the annual salary (lower end of a range; convert hourly or daily pay to annual) \
+and weekly hours if stated. If classify_soc is low_confidence, do not call \
+check_occupation_eligibility. If these tools are unavailable, skip this step. Role eligibility \
+does not change the sponsor-licence verdict below; it is reported separately.
+5. Decide, using these verdicts:
    - licensed_match: one register organisation clearly matches (name and, where known, town).
    - likely_match: one probable match with a stated doubt (e.g. name variant, different \
 town, a group company, or a link only via Companies House).

@@ -16,7 +16,10 @@ REQUIRED_TABLES = {"1", "6"}
 _HEADING = re.compile(r"^Table\s+(\d+[a-z]*)\s*:", re.IGNORECASE)
 _CODE_TITLE = re.compile(r"^(\d{4})\s+(.+)$", re.S)
 _ANNUAL = re.compile(r"£\s?(\d[\d,]*)(?:\.\d+)?")
-PAY_SCALE_TABLES = {"3", "3a"}  # going rates depend on grade/nation: keep the text, no single number
+PAY_SCALE_TABLES = {
+    "3",
+    "3a",
+}  # going rates depend on grade/nation: keep the text, no single number
 _HOURLY = re.compile(r"£\s?([\d.]+)\s*per hour", re.IGNORECASE)
 _THRESHOLD = re.compile(r"£\s?([\d,]+)\s*per year", re.IGNORECASE)
 
@@ -102,7 +105,9 @@ def parse_appendix(content: dict[str, Any]) -> AppendixParse:
     found = [tid for tid, _ in sections]
     missing = REQUIRED_TABLES - set(found)
     if missing:
-        raise AppendixSchemaError(f"Appendix tables missing: {sorted('Table ' + t for t in missing)}")
+        raise AppendixSchemaError(
+            f"Appendix tables missing: {sorted('Table ' + t for t in missing)}"
+        )
 
     rules: list[Rule] = []
     for table_id, table_html in sections:
@@ -130,7 +135,9 @@ def parse_appendix(content: dict[str, Any]) -> AppendixParse:
             if not m:
                 continue
             rate_text = cell(row, rate_i)
-            annual, hourly = (None, None) if table_id in PAY_SCALE_TABLES else parse_money(rate_text)
+            annual, hourly = (
+                (None, None) if table_id in PAY_SCALE_TABLES else parse_money(rate_text)
+            )
             phd = cell(row, phd_i).lower()
             examples = cell(row, examples_i)
             rules.append(
@@ -145,12 +152,18 @@ def parse_appendix(content: dict[str, Any]) -> AppendixParse:
                     rate_80=parse_money(cell(row, p80))[0],
                     rate_70=parse_money(cell(row, p70))[0],
                     going_rate_text=None if annual is not None or not rate_text else rate_text,
-                    phd_points=True if phd.startswith("yes") else False if phd.startswith("no") else None,
+                    phd_points=True
+                    if phd.startswith("yes")
+                    else False
+                    if phd.startswith("no")
+                    else None,
                 )
             )
     if not any(r.table_id == "1" for r in rules):
         raise AppendixSchemaError("Table 1 has no parsable rows")
-    return AppendixParse(rules=rules, public_updated_at=content.get("public_updated_at"), tables_found=found)
+    return AppendixParse(
+        rules=rules, public_updated_at=content.get("public_updated_at"), tables_found=found
+    )
 
 
 def parse_thresholds(content: dict[str, Any]) -> dict[str, int]:
@@ -164,5 +177,7 @@ def parse_thresholds(content: dict[str, Any]) -> dict[str, int]:
                 if m:
                     thresholds.setdefault(row[0].strip(), int(m.group(1).replace(",", "")))
     if "A" not in thresholds:
-        raise AppendixSchemaError("Appendix Skilled Worker: general salary threshold (option A) not found")
+        raise AppendixSchemaError(
+            "Appendix Skilled Worker: general salary threshold (option A) not found"
+        )
     return thresholds

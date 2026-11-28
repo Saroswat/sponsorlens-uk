@@ -79,7 +79,9 @@ def compute_index_embeddings(session: Session, embedder: Embedder, batch_size: i
         vectors = embedder.embed_documents([text for _id, text in batch])
         for (entry_id, _text), vec in zip(batch, vectors, strict=True):
             session.execute(
-                update(SocIndexEntry).where(SocIndexEntry.id == entry_id).values(embedding=to_bytes(vec))
+                update(SocIndexEntry)
+                .where(SocIndexEntry.id == entry_id)
+                .values(embedding=to_bytes(vec))
             )
         session.commit()
         done += len(batch)

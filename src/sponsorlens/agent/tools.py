@@ -10,14 +10,20 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session, sessionmaker
 
-from sponsorlens.agent.verdict import strict_json_schema
 from sponsorlens.companies_house import (
     CompaniesHouseClient,
     CompaniesHouseError,
     CompaniesHouseNotConfigured,
 )
 from sponsorlens.fetch_advert import fetch_advert
+from sponsorlens.schema import strict_json_schema
 from sponsorlens.search import search_register
+from sponsorlens.soc.classify import SocClassification, classify_soc
+from sponsorlens.soc.eligibility import (
+    EligibilityDataMissing,
+    OccupationEligibility,
+    check_occupation_eligibility,
+)
 
 MAX_REGISTER_RESULTS = 20
 MAX_LOCATIONS_PER_CANDIDATE = 8
@@ -41,6 +47,23 @@ class FetchAdvertInput(BaseModel):
     url: str = Field(description="A URL the user supplied in their message. No other URLs.")
 
 
+class ClassifySocInput(BaseModel):
+    job_title: str = Field(description="Job title as written in the advert.")
+    duties_text: str = Field(
+        description="The advert's duties/responsibilities (and key requirements), verbatim or "
+        "closely summarised. Essential for vague titles."
+    )
+
+
+class CheckEligibilityInput(BaseModel):
+    soc_code: str = Field(description="4-digit SOC 2020 code chosen from classify_soc results.")
+    salary: float | None = Field(
+        description="Advertised ANNUAL salary in GBP (use the lower end of a range; convert "
+        "hourly/daily pay to annual), or null if not stated."
+    )
+    hours: float | None = Field(description="Weekly hours if stated, else null.")
+
+
 @dataclass
 class ToolContext:
     session_factory: sessionmaker[Session]
@@ -52,6 +75,13 @@ class ToolContext:
     seen_register_names: set[str] = field(default_factory=set)
     seen_company_numbers: set[str] = field(default_factory=set)
     register_date: str | None = None
+    # Role eligibility (Milestone 2b)
+    anthropic_client: Any = None
+    model: str | None = None
+    embedder: Any = None
+    soc_result: SocClassification | None = None
+    eligibility_results: list[OccupationEligibility] = field(default_factory=list)
+    extra_usage: list[dict[str, int]] = field(default_factory=list)
 
 
 def _search_register(ctx: ToolContext, inp: SearchRegisterInput) -> dict[str, Any]:
@@ -99,6 +129,38 @@ def _fetch(ctx: ToolContext, inp: FetchAdvertInput) -> dict[str, Any]:
     return fetch_advert(url, **kwargs).model_dump(mode="json")
 
 
+def _classify_soc(ctx: ToolContext, inp: ClassifySocInput) -> dict[str, Any]:
+    if ctx.anthropic_client is None or ctx.model is None:
+        raise ToolInputError("classify_soc is not available in this context.")
+    with ctx.session_factory() as session:
+        try:
+            result = classify_soc(
+                inp.job_title,
+                inp.duties_text,
+                session=session,
+                embedder=ctx.embedder,
+                client=ctx.anthropic_client,
+                model=ctx.model,
+            )
+        except RuntimeError as exc:  # coding index not ingested
+            raise ToolInputError(f"SOC classification is not available: {exc}") from exc
+    ctx.soc_result = result
+    ctx.extra_usage.append(result.usage)
+    return result.model_dump(mode="json", exclude={"usage"})
+
+
+def _check_eligibility(ctx: ToolContext, inp: CheckEligibilityInput) -> dict[str, Any]:
+    with ctx.session_factory() as session:
+        try:
+            result = check_occupation_eligibility(
+                session, inp.soc_code, salary=inp.salary, hours=inp.hours
+            )
+        except EligibilityDataMissing as exc:
+            raise ToolInputError(f"Eligibility data is not available: {exc}") from exc
+    ctx.eligibility_results.append(result)
+    return result.model_dump(mode="json")
+
+
 _TOOLS: dict[str, tuple[type[BaseModel], Callable[[ToolContext, Any], dict[str, Any]], str]] = {
     "search_register": (
         SearchRegisterInput,
@@ -130,6 +192,20 @@ _TOOLS: dict[str, tuple[type[BaseModel], Callable[[ToolContext, Any], dict[str, 
         "Returns page text and any structured JobPosting data (employer, title, location, "
         "salary). If status is not 'ok', tell the user the site blocked us and ask them to "
         "paste the advert text.",
+    ),
+    "classify_soc": (
+        ClassifySocInput,
+        _classify_soc,
+        "Classify the role into SOC 2020 occupation codes using the ONS coding index and the "
+        "duties. Returns up to 3 codes with confidence and reasons, and low_confidence=true when "
+        "the classification is unreliable.",
+    ),
+    "check_occupation_eligibility": (
+        CheckEligibilityInput,
+        _check_eligibility,
+        "Indicative check of a SOC 2020 code against Immigration Rules Appendix Skilled "
+        "Occupations: eligible or not, which table, the going rate, and how the advertised "
+        "salary compares (going rate pro-rated to the weekly hours; general threshold).",
     ),
 }
 

@@ -45,6 +45,8 @@ def test_definitions_are_strict_and_named():
         "companies_house_search",
         "companies_house_profile",
         "fetch_advert",
+        "classify_soc",
+        "check_occupation_eligibility",
     }
     for t in TOOL_DEFINITIONS:
         assert t["strict"] is True
@@ -158,3 +160,60 @@ def test_fetch_advert_only_for_user_supplied_urls(ctx):
     out, err = call(ctx, "fetch_advert", url="https://elsewhere.example.com/x")
     assert err
     assert "user" in out["error"].lower()
+
+
+def _load_soc(ctx, fixtures_dir):
+    from sponsorlens.soc.embeddings import compute_index_embeddings
+    from sponsorlens.soc.ingest import ingest_appendix, ingest_coding_index
+    from sponsorlens.soc.retrieval import clear_soc_cache
+    from tests.soc.test_retrieval import FakeEmbedder
+
+    clear_soc_cache()
+    aso = json.loads(
+        (fixtures_dir / "appendix_skilled_occupations.json").read_text(encoding="utf-8")
+    )
+    asw = json.loads((fixtures_dir / "appendix_skilled_worker.json").read_text(encoding="utf-8"))
+    with ctx.session_factory() as s:
+        ingest_coding_index(
+            s, fixtures_dir / "soc_coding_index_sample.xlsx", source_url="x", retrieved_at=FETCHED
+        )
+        ingest_appendix(s, aso, asw, retrieved_at=FETCHED)
+        compute_index_embeddings(s, FakeEmbedder())
+    ctx.embedder = FakeEmbedder()
+
+
+def test_classify_soc_and_eligibility_tools(ctx, fixtures_dir):
+    from tests.agent.test_loop import FakeClient, text_response
+
+    _load_soc(ctx, fixtures_dir)
+    ctx.anthropic_client = FakeClient(
+        [
+            text_response(
+                {
+                    "candidates": [
+                        {"soc_code": "2131", "title": "x", "confidence": 0.8, "reason": "IT"}
+                    ],
+                    "note": None,
+                }
+            )
+        ]
+    )
+    ctx.model = "m"
+
+    out, err = call(
+        ctx, "classify_soc", job_title="Project Manager", duties_text="Deliver IT projects"
+    )
+    assert not err and out["candidates"][0]["soc_code"] == "2131"
+    assert ctx.soc_result is not None and ctx.extra_usage
+
+    out, err = call(ctx, "check_occupation_eligibility", soc_code="2131", salary=60000, hours=None)
+    assert not err and out["status"] == "eligible"
+    assert ctx.eligibility_results[0].salary.meets_both is True
+
+
+def test_soc_tools_degrade_without_data(ctx):
+    ctx.anthropic_client, ctx.model = object(), "m"
+    out, err = call(ctx, "classify_soc", job_title="Chef", duties_text="cook")
+    assert err and "not available" in out["error"]
+    out, err = call(ctx, "check_occupation_eligibility", soc_code="5434", salary=None, hours=None)
+    assert err and "not available" in out["error"]

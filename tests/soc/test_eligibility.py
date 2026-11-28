@@ -11,7 +11,9 @@ NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
 @pytest.fixture
 def loaded(session_factory, fixtures_dir):
-    aso = json.loads((fixtures_dir / "appendix_skilled_occupations.json").read_text(encoding="utf-8"))
+    aso = json.loads(
+        (fixtures_dir / "appendix_skilled_occupations.json").read_text(encoding="utf-8")
+    )
     asw = json.loads((fixtures_dir / "appendix_skilled_worker.json").read_text(encoding="utf-8"))
     with session_factory() as s:
         ingest_appendix(s, aso, asw, retrieved_at=NOW)

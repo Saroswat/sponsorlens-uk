@@ -75,8 +75,12 @@ def _load(session: Session) -> _SocIndex:
             return cached
     rows = session.execute(
         select(
-            SocIndexEntry.title, SocIndexEntry.soc_code, SocIndexEntry.unit_group_title,
-            SocIndexEntry.add_qualifier, SocIndexEntry.ind_qualifier, SocIndexEntry.embedding,
+            SocIndexEntry.title,
+            SocIndexEntry.soc_code,
+            SocIndexEntry.unit_group_title,
+            SocIndexEntry.add_qualifier,
+            SocIndexEntry.ind_qualifier,
+            SocIndexEntry.embedding,
         )
         .where(SocIndexEntry.snapshot_id == snap.id)
         .order_by(SocIndexEntry.id)
@@ -109,7 +113,9 @@ def retrieve_soc_candidates(
     index = _load(session)
     title = " ".join((job_title or "").split())
     duties = " ".join((duties or "").split())[:MAX_DUTIES_CHARS]
-    result = SocRetrieval(job_title=title, embeddings_used=False, index_version=index.version, candidates=[])
+    result = SocRetrieval(
+        job_title=title, embeddings_used=False, index_version=index.version, candidates=[]
+    )
     if not title and not duties:
         return result
 

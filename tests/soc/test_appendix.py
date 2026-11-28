@@ -18,7 +18,9 @@ NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
 @pytest.fixture
 def aso(fixtures_dir):
-    return json.loads((fixtures_dir / "appendix_skilled_occupations.json").read_text(encoding="utf-8"))
+    return json.loads(
+        (fixtures_dir / "appendix_skilled_occupations.json").read_text(encoding="utf-8")
+    )
 
 
 @pytest.fixture

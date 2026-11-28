@@ -100,6 +100,7 @@ def parse_coding_index(path: Path) -> CodingIndexParse:
         entries: list[IndexRow] = []
         skipped = 0
         for raw in rows:
+
             def get(name: str, raw: tuple = raw) -> str | None:
                 i = col[name]
                 return _s(raw[i]) if i < len(raw) else None

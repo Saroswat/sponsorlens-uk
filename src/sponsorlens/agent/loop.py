@@ -140,6 +140,10 @@ def run_agent(
     """Run the agent on advert text (or a URL) and return a validated, grounded Verdict."""
     started = time.perf_counter()
     ctx.allowed_urls.update(extract_urls(advert))
+    if ctx.anthropic_client is None:
+        ctx.anthropic_client = client
+    if ctx.model is None:
+        ctx.model = model
     messages: list[dict[str, Any]] = [
         {"role": "user", "content": f"<advert>\n{advert.strip()}\n</advert>"}
     ]
@@ -218,7 +222,14 @@ def run_agent(
         pending.append({"type": "text", "text": feedback})
 
     register_date = date.fromisoformat(ctx.register_date) if ctx.register_date else None
-    verdict = Verdict.from_draft(draft, register_date=register_date)
+    for extra in ctx.extra_usage:  # e.g. the classify_soc model call
+        usage.add(type("U", (), extra))
+    verdict = Verdict.from_draft(
+        draft,
+        register_date=register_date,
+        soc=ctx.soc_result,
+        eligibility=ctx.eligibility_results,
+    )
     run = AgentRun(
         verdict=verdict,
         steps=steps,

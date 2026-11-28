@@ -17,9 +17,13 @@ from sponsorlens.soc.sources import ONS_PAGE_URL, SourceDiscoveryError, discover
 
 NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
-ONS_HTML = """<html><body>
-<a href="/file?uri=/methodology/classificationsandstandards/standardoccupationalclassificationsoc/soc2020/soc2020volume2codingrulesandconventions/soc2020volume2thecodingindexzip20260827v4.zip">zip</a>
-<a href="/file?uri=/methodology/classificationsandstandards/standardoccupationalclassificationsoc/soc2020/soc2020volume2codingrulesandconventions/soc2020volume2thecodingindexexcel20260827v4.xlsx">xlsx</a>
+_DIR = (
+    "/file?uri=/methodology/classificationsandstandards/standardoccupationalclassificationsoc/"
+    "soc2020/soc2020volume2codingrulesandconventions/"
+)
+ONS_HTML = f"""<html><body>
+<a href="{_DIR}soc2020volume2thecodingindexzip20260827v4.zip">zip</a>
+<a href="{_DIR}soc2020volume2thecodingindexexcel20260827v4.xlsx">xlsx</a>
 <a href="https://evil.example.com/soc2020volume2thecodingindexexcel.xlsx">bad</a>
 </body></html>"""
 
@@ -41,7 +45,9 @@ def test_discover_coding_index_from_ons_page():
 
 @respx.mock
 def test_discover_fails_loudly_without_link():
-    respx.get(ONS_PAGE_URL).respond(html="<a href='https://evil.example.com/codingindexexcel.xlsx'>x</a>")
+    respx.get(ONS_PAGE_URL).respond(
+        html="<a href='https://evil.example.com/codingindexexcel.xlsx'>x</a>"
+    )
     with httpx.Client() as client, pytest.raises(SourceDiscoveryError):
         discover_coding_index(client)
 
@@ -72,7 +78,9 @@ def test_search_text_includes_qualifiers_and_group():
     )
     assert "Project manager" in text and "computing/IT" in text
     assert "IT business analysts" in text
-    text2 = build_search_text("Project manager", None, "building construction", "Construction project managers")
+    text2 = build_search_text(
+        "Project manager", None, "building construction", "Construction project managers"
+    )
     assert "building construction" in text2
 
 
@@ -99,9 +107,13 @@ def test_missing_sheet_fails_loudly(tmp_path):
 
 def test_ingest_creates_dated_snapshot_and_skips_unchanged(session_factory, index_xlsx):
     with session_factory() as s:
-        first = ingest_coding_index(s, index_xlsx, source_url="https://www.ons.gov.uk/file?uri=x.xlsx", retrieved_at=NOW)
+        first = ingest_coding_index(
+            s, index_xlsx, source_url="https://www.ons.gov.uk/file?uri=x.xlsx", retrieved_at=NOW
+        )
     with session_factory() as s:
-        again = ingest_coding_index(s, index_xlsx, source_url="https://www.ons.gov.uk/file?uri=x.xlsx", retrieved_at=NOW)
+        again = ingest_coding_index(
+            s, index_xlsx, source_url="https://www.ons.gov.uk/file?uri=x.xlsx", retrieved_at=NOW
+        )
 
     assert first.status == "ingested" and first.row_count == 104
     assert again.status == "unchanged" and again.snapshot_id == first.snapshot_id
