@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     Text,
@@ -94,3 +95,61 @@ class ApiCache(Base):
     body: Mapped[str] = mapped_column(Text)
     fetched_at: Mapped[float] = mapped_column(Float)  # unix seconds
     expires_at: Mapped[float] = mapped_column(Float, index=True)
+
+
+class ReferenceSnapshot(Base):
+    """A dated copy of a reference dataset (SOC coding index, Appendix Skilled Occupations...)."""
+
+    __tablename__ = "reference_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dataset: Mapped[str] = mapped_column(String(50), index=True)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    source_url: Mapped[str] = mapped_column(String(1000))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    published: Mapped[str | None] = mapped_column(String(100))  # version label / public_updated_at
+    row_count: Mapped[int] = mapped_column(Integer)
+    meta_json: Mapped[str | None] = mapped_column(Text)  # dataset-specific facts, e.g. thresholds
+
+
+class SocIndexEntry(Base):
+    """One row of the ONS SOC 2020 Volume 2 coding index."""
+
+    __tablename__ = "soc_index_entries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    snapshot_id: Mapped[int] = mapped_column(ForeignKey("reference_snapshots.id"), index=True)
+    unique_id: Mapped[str] = mapped_column(String(20))
+    soc_code: Mapped[str] = mapped_column(String(4), index=True)
+    soc_ext_code: Mapped[str | None] = mapped_column(String(10))
+    title: Mapped[str] = mapped_column(String(300))  # natural word order
+    index_title: Mapped[str] = mapped_column(String(300))  # INDEXOCC, reverse word order
+    add_qualifier: Mapped[str | None] = mapped_column(String(300))
+    ind_qualifier: Mapped[str | None] = mapped_column(String(300))
+    default_flag: Mapped[str | None] = mapped_column(String(5))
+    see_note: Mapped[str | None] = mapped_column(String(300))
+    unit_group_title: Mapped[str] = mapped_column(String(300))
+    search_text: Mapped[str] = mapped_column(String(800))
+    embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
+
+
+class OccupationRule(Base):
+    """One row of a table in Immigration Rules Appendix Skilled Occupations."""
+
+    __tablename__ = "occupation_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    snapshot_id: Mapped[int] = mapped_column(ForeignKey("reference_snapshots.id"), index=True)
+    table_id: Mapped[str] = mapped_column(String(5), index=True)  # "1", "1a", "2", "2aa", ...
+    soc_code: Mapped[str] = mapped_column(String(4), index=True)
+    occupation_title: Mapped[str] = mapped_column(String(300))
+    example_titles: Mapped[str | None] = mapped_column(Text)
+    going_rate: Mapped[int | None] = mapped_column(Integer)  # annual GBP, 37.5h week
+    going_rate_hourly: Mapped[float | None] = mapped_column(Float)
+    rate_90: Mapped[int | None] = mapped_column(Integer)
+    rate_80: Mapped[int | None] = mapped_column(Integer)
+    rate_70: Mapped[int | None] = mapped_column(Integer)
+    going_rate_text: Mapped[str | None] = mapped_column(
+        Text
+    )  # e.g. "See relevant pay band in Table 4"
+    phd_points: Mapped[bool | None] = mapped_column(Boolean)
