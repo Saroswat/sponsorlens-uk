@@ -105,13 +105,21 @@ def _parse_verdict(text: str, ctx: ToolContext) -> tuple[VerdictDraft | None, st
             f"{'.'.join(str(p) for p in e['loc']) or 'verdict'}: {e['msg']}" for e in exc.errors()
         )
         return None, f"The verdict JSON was not valid: {problems}. Fix it and reply again."
-    unknown = [s.organisation_name for s in draft.matched_sponsors if s.organisation_name not in ctx.seen_register_names]
+    unknown = [
+        s.organisation_name
+        for s in draft.matched_sponsors
+        if s.organisation_name not in ctx.seen_register_names
+    ]
     if unknown:
         return None, (
             f"matched_sponsors contains names not returned by search_register: {unknown}. "
             "Use organisation_name exactly as returned, or search again."
         )
-    bad_numbers = [c.company_number for c in draft.companies_house if c.company_number not in ctx.seen_company_numbers]
+    bad_numbers = [
+        c.company_number
+        for c in draft.companies_house
+        if c.company_number not in ctx.seen_company_numbers
+    ]
     if bad_numbers:
         return None, (
             f"companies_house contains company numbers not returned by a Companies House tool: "
@@ -192,7 +200,11 @@ def run_agent(
                     continue
                 content, is_error = run_tool(ctx, block.name, block.input)
                 tool_calls.append({"name": block.name, "is_error": is_error})
-                result: dict[str, Any] = {"type": "tool_result", "tool_use_id": block.id, "content": content}
+                result: dict[str, Any] = {
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": content,
+                }
                 if is_error:
                     result["is_error"] = True
                 pending.append(result)

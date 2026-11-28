@@ -22,7 +22,8 @@ uv run python -m sponsorlens ingest --file path.csv          # ingest a local CS
 uv run python -m sponsorlens search "Tesco Stores" --town Welwyn   # fuzzy register search (--json)
 uv run python -m sponsorlens changes      # licences added/removed in recent snapshots
 uv run ruff format; uv run ruff check     # format + lint
-uv run python -m sponsorlens check "<advert text>"   # agent verdict (Milestone 2+)
+uv run python -m sponsorlens check "<advert text or URL>"   # agent verdict - COSTS API CREDITS
+uv run python -m sponsorlens check --file advert.txt --json    # from a file, full JSON run
 uv run python evals/run.py                # agent evals — COSTS API CREDITS, run manually
 ```
 Config comes from `.env` (see `.env.example`): `DATABASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `COMPANIES_HOUSE_API_KEY`.

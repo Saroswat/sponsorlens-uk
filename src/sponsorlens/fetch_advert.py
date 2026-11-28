@@ -76,7 +76,9 @@ def check_url(url: str, resolve: Resolver) -> str:
     if port is not None and port != {"http": 80, "https": 443}[parts.scheme]:
         raise UnsafeUrl("Only default ports are allowed")
     host = parts.hostname
-    if host.lower() in ("localhost",) or host.lower().endswith((".localhost", ".local", ".internal")):
+    if host.lower() in ("localhost",) or host.lower().endswith(
+        (".localhost", ".local", ".internal")
+    ):
         raise UnsafeUrl("Local addresses are not allowed")
     try:
         addresses = [host] if _is_ip(host) else resolve(host)
@@ -117,7 +119,25 @@ def _robots_allows(client: httpx.Client, url: str) -> bool:
 
 class _TextExtractor(HTMLParser):
     _SKIP = {"script", "style", "noscript", "template", "svg", "head"}
-    _BLOCK = {"p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section", "article", "header", "footer"}
+    _BLOCK = {
+        "p",
+        "div",
+        "br",
+        "li",
+        "ul",
+        "ol",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "tr",
+        "section",
+        "article",
+        "header",
+        "footer",
+    }
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -232,7 +252,9 @@ def parse_job_posting(ld_blocks: list[str]) -> JobPosting | None:
             salary=json.dumps(salary, separators=(",", ":"))[:300] if salary else None,
             employment_type=_name(jp.get("employmentType")),
             date_posted=_name(jp.get("datePosted")),
-            description=_html_to_text(unescape(description))[:5000] if isinstance(description, str) else None,
+            description=_html_to_text(unescape(description))[:5000]
+            if isinstance(description, str)
+            else None,
         )
     return None
 
@@ -262,7 +284,9 @@ def fetch_advert(
                 )
             try:
                 with http.stream("GET", current, timeout=TIMEOUT, follow_redirects=False) as resp:
-                    if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                    if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get(
+                        "location"
+                    ):
                         current = urljoin(current, resp.headers["location"])
                         continue
                     if resp.status_code in BLOCKED_STATUSES:
@@ -270,7 +294,10 @@ def fetch_advert(
                             status="blocked",
                             url=url,
                             final_url=current,
-                            message=f"The site refused the request (HTTP {resp.status_code}). {PASTE_HINT}",
+                            message=(
+                                f"The site refused the request (HTTP {resp.status_code}). "
+                                f"{PASTE_HINT}"
+                            ),
                         )
                     if resp.status_code != 200:
                         return FetchResult(
@@ -285,7 +312,9 @@ def fetch_advert(
                             status="error",
                             url=url,
                             final_url=current,
-                            message=f"The link is not a web page ({ctype.split(';')[0]}). {PASTE_HINT}",
+                            message=(
+                                f"The link is not a web page ({ctype.split(';')[0]}). {PASTE_HINT}"
+                            ),
                         )
                     body = bytearray()
                     for chunk in resp.iter_bytes():
@@ -324,4 +353,3 @@ def fetch_advert(
     finally:
         if own_client:
             http.close()
-

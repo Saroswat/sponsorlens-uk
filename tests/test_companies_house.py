@@ -48,7 +48,11 @@ PROFILE_JSON = {
     },
     "sic_codes": ["47110"],
     "previous_company_names": [
-        {"name": "TESCO STORES (HOLDINGS) LIMITED", "effective_from": "1953-06-30", "ceased_on": "1983-01-01"}
+        {
+            "name": "TESCO STORES (HOLDINGS) LIMITED",
+            "effective_from": "1953-06-30",
+            "ceased_on": "1983-01-01",
+        }
     ],
     "links": {"self": "/company/00519500"},
 }
@@ -88,7 +92,12 @@ def ch(session_factory, clock):
 
 @pytest.mark.parametrize(
     ("raw", "expected"),
-    [("519500", "00519500"), (" 00519500 ", "00519500"), ("sc123456", "SC123456"), ("OC301234", "OC301234")],
+    [
+        ("519500", "00519500"),
+        (" 00519500 ", "00519500"),
+        ("sc123456", "SC123456"),
+        ("OC301234", "OC301234"),
+    ],
 )
 def test_normalise_company_number(raw, expected):
     assert normalise_company_number(raw) == expected
@@ -110,7 +119,11 @@ def test_search_uses_basic_auth_and_parses(ch):
     assert req.url.params["q"] == "Tesco Stores"
     assert req.headers["authorization"] == "Basic " + base64.b64encode(b"test-key:").decode()
     item = result.items[0]
-    assert (item.company_number, item.title, item.locality) == ("00519500", "TESCO STORES LIMITED", "Welwyn Garden City")
+    assert (item.company_number, item.title, item.locality) == (
+        "00519500",
+        "TESCO STORES LIMITED",
+        "Welwyn Garden City",
+    )
     assert result.total_results == 1
 
 
@@ -154,7 +167,9 @@ def test_cache_survives_new_client(ch, session_factory, clock):
     ch.profile("00519500")
 
     with httpx.Client() as http:
-        fresh = CompaniesHouseClient(api_key="test-key", session_factory=session_factory, http=http, clock=clock.time)
+        fresh = CompaniesHouseClient(
+            api_key="test-key", session_factory=session_factory, http=http, clock=clock.time
+        )
         assert fresh.profile("00519500").company_name == "TESCO STORES LIMITED"
     assert route.call_count == 1
 

@@ -151,14 +151,18 @@ class CompaniesHouseClient:
     def _cache_put(self, key: str, status: int, body: str, ttl: float) -> None:
         now = self._clock()
         with self._session_factory() as s:
-            s.merge(ApiCache(key=key, status=status, body=body, fetched_at=now, expires_at=now + ttl))
+            s.merge(
+                ApiCache(key=key, status=status, body=body, fetched_at=now, expires_at=now + ttl)
+            )
             try:
                 s.commit()
             except IntegrityError:  # a concurrent writer stored it first; that's fine
                 s.rollback()
 
     # ---- http --------------------------------------------------------------------------
-    def _get(self, path: str, params: dict[str, str | int] | None, cache_key: str, ttl: float) -> dict | None:
+    def _get(
+        self, path: str, params: dict[str, str | int] | None, cache_key: str, ttl: float
+    ) -> dict | None:
         if not self._api_key:
             raise CompaniesHouseNotConfigured("COMPANIES_HOUSE_API_KEY is not set")
         cached = self._cache_get(cache_key)
@@ -184,7 +188,9 @@ class CompaniesHouseClient:
         if resp.status_code == 429:
             raise CompaniesHouseRateLimited("Companies House rate limit reached; try again later")
         if resp.status_code in (401, 403):
-            raise CompaniesHouseError("Companies House rejected the API key (check COMPANIES_HOUSE_API_KEY)")
+            raise CompaniesHouseError(
+                "Companies House rejected the API key (check COMPANIES_HOUSE_API_KEY)"
+            )
         if resp.status_code != 200:
             raise CompaniesHouseError(f"Companies House returned HTTP {resp.status_code}")
         try:
@@ -197,12 +203,15 @@ class CompaniesHouseClient:
     # ---- endpoints ---------------------------------------------------------------------
     def search(self, query: str, items_per_page: int = 10) -> CompanySearchResult:
         q = " ".join(query.split())
-        data = self._get(
-            "/search/companies",
-            {"q": q, "items_per_page": items_per_page},
-            cache_key=f"ch:search:{items_per_page}:{q.casefold()}",
-            ttl=self.search_ttl,
-        ) or {}
+        data = (
+            self._get(
+                "/search/companies",
+                {"q": q, "items_per_page": items_per_page},
+                cache_key=f"ch:search:{items_per_page}:{q.casefold()}",
+                ttl=self.search_ttl,
+            )
+            or {}
+        )
         items = []
         for it in data.get("items") or []:
             if not it.get("company_number") or not it.get("title"):

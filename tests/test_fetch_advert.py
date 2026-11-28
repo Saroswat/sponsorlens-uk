@@ -25,8 +25,15 @@ JOB_LD = {
     "@type": "JobPosting",
     "title": "Data Analyst",
     "hiringOrganization": {"@type": "Organization", "name": "Acme Widgets Ltd"},
-    "jobLocation": {"@type": "Place", "address": {"addressLocality": "Leeds", "postalCode": "LS1 1AA"}},
-    "baseSalary": {"@type": "MonetaryAmount", "currency": "GBP", "value": {"minValue": 40000, "maxValue": 45000, "unitText": "YEAR"}},
+    "jobLocation": {
+        "@type": "Place",
+        "address": {"addressLocality": "Leeds", "postalCode": "LS1 1AA"},
+    },
+    "baseSalary": {
+        "@type": "MonetaryAmount",
+        "currency": "GBP",
+        "value": {"minValue": 40000, "maxValue": 45000, "unitText": "YEAR"},
+    },
     "description": "<p>Build dashboards.</p>",
 }
 
@@ -39,7 +46,9 @@ def fetch(url, **kw):
 @respx.mock
 def test_fetches_text_and_job_posting():
     respx.get("https://jobs.example.com/robots.txt").respond(text="User-agent: *\nAllow: /\n")
-    respx.get("https://jobs.example.com/job/1").respond(html=JOB_HTML.format(json=json.dumps(JOB_LD)))
+    respx.get("https://jobs.example.com/job/1").respond(
+        html=JOB_HTML.format(json=json.dumps(JOB_LD))
+    )
 
     r = fetch("https://jobs.example.com/job/1")
 
@@ -57,7 +66,9 @@ def test_fetches_text_and_job_posting():
 
 @respx.mock
 def test_robots_disallow_is_respected():
-    respx.get("https://jobs.example.com/robots.txt").respond(text="User-agent: *\nDisallow: /job/\n")
+    respx.get("https://jobs.example.com/robots.txt").respond(
+        text="User-agent: *\nDisallow: /job/\n"
+    )
     page = respx.get("https://jobs.example.com/job/1")
 
     r = fetch("https://jobs.example.com/job/1")
@@ -124,7 +135,10 @@ def test_unsafe_urls_rejected_without_request(url):
 
 def test_hostname_resolving_to_private_ip_rejected():
     with respx.mock(assert_all_called=False) as mock:
-        r = fetch("https://intranet.example.com/x", resolve=resolver({"intranet.example.com": ["192.168.1.10"]}))
+        r = fetch(
+            "https://intranet.example.com/x",
+            resolve=resolver({"intranet.example.com": ["192.168.1.10"]}),
+        )
         assert not mock.calls
     assert r.status == "error"
 
@@ -132,7 +146,9 @@ def test_hostname_resolving_to_private_ip_rejected():
 @respx.mock
 def test_redirect_to_private_address_is_blocked():
     respx.get("https://jobs.example.com/robots.txt").respond(status_code=404)
-    respx.get("https://jobs.example.com/job/1").respond(status_code=302, headers={"location": "http://10.1.2.3/secret"})
+    respx.get("https://jobs.example.com/job/1").respond(
+        status_code=302, headers={"location": "http://10.1.2.3/secret"}
+    )
     secret = respx.get("http://10.1.2.3/secret")
     r = fetch("https://jobs.example.com/job/1")
     assert r.status == "error"
@@ -142,7 +158,9 @@ def test_redirect_to_private_address_is_blocked():
 @respx.mock
 def test_redirect_followed_and_robots_checked_on_new_host():
     respx.get("https://short.example/robots.txt").respond(status_code=404)
-    respx.get("https://short.example/j").respond(status_code=301, headers={"location": "https://jobs.example.com/job/9"})
+    respx.get("https://short.example/j").respond(
+        status_code=301, headers={"location": "https://jobs.example.com/job/9"}
+    )
     respx.get("https://jobs.example.com/robots.txt").respond(text="User-agent: *\nDisallow: /\n")
     final = respx.get("https://jobs.example.com/job/9")
     r = fetch("https://short.example/j")
@@ -163,7 +181,9 @@ def test_long_pages_are_truncated_and_flagged():
 @respx.mock
 def test_non_html_rejected():
     respx.get("https://jobs.example.com/robots.txt").respond(status_code=404)
-    respx.get("https://jobs.example.com/job.pdf").respond(content=b"%PDF-1.7", headers={"content-type": "application/pdf"})
+    respx.get("https://jobs.example.com/job.pdf").respond(
+        content=b"%PDF-1.7", headers={"content-type": "application/pdf"}
+    )
     r = fetch("https://jobs.example.com/job.pdf")
     assert r.status == "error"
     assert "paste" in r.message.lower()

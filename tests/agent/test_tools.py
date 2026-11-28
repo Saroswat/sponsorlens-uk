@@ -17,7 +17,9 @@ FETCHED = datetime(2026, 11, 28, tzinfo=UTC)
 def ctx(session_factory, sample_csv):
     clear_index_cache()
     with session_factory() as s:
-        ingest_file(s, sample_csv, source_url="x", register_date=date(2026, 11, 27), fetched_at=FETCHED)
+        ingest_file(
+            s, sample_csv, source_url="x", register_date=date(2026, 11, 27), fetched_at=FETCHED
+        )
     http = httpx.Client()
     ch = CompaniesHouseClient(api_key="k", session_factory=session_factory, http=http)
     yield ToolContext(
@@ -38,7 +40,12 @@ def call(ctx, tool, **inp):
 
 def test_definitions_are_strict_and_named():
     names = {t["name"] for t in TOOL_DEFINITIONS}
-    assert names == {"search_register", "companies_house_search", "companies_house_profile", "fetch_advert"}
+    assert names == {
+        "search_register",
+        "companies_house_search",
+        "companies_house_profile",
+        "fetch_advert",
+    }
     for t in TOOL_DEFINITIONS:
         assert t["strict"] is True
         assert t["description"]
@@ -49,7 +56,9 @@ def test_definitions_are_strict_and_named():
 
 
 def test_search_register_tool(ctx):
-    out, err = call(ctx, "search_register", name="Tesco Stores Ltd", town="Welwyn Garden City", limit=None)
+    out, err = call(
+        ctx, "search_register", name="Tesco Stores Ltd", town="Welwyn Garden City", limit=None
+    )
     assert not err
     top = out["candidates"][0]
     assert top["organisation_name"] == "Tesco Stores Limited"
@@ -85,7 +94,16 @@ def test_unknown_tool(ctx):
 @respx.mock
 def test_companies_house_tools(ctx):
     respx.get(f"{BASE_URL}/search/companies").respond(
-        json={"items": [{"title": "TESCO STORES LIMITED", "company_number": "00519500", "company_status": "active"}], "total_results": 1}
+        json={
+            "items": [
+                {
+                    "title": "TESCO STORES LIMITED",
+                    "company_number": "00519500",
+                    "company_status": "active",
+                }
+            ],
+            "total_results": 1,
+        }
     )
     respx.get(f"{BASE_URL}/company/00519500").respond(
         json={
@@ -129,7 +147,9 @@ def test_companies_house_unconfigured_degrades_gracefully(ctx, session_factory):
 @respx.mock
 def test_fetch_advert_only_for_user_supplied_urls(ctx):
     respx.get("https://jobs.example.com/robots.txt").respond(status_code=404)
-    respx.get("https://jobs.example.com/job/1").respond(html="<h1>Data Analyst</h1><p>Acme Ltd, Leeds</p>")
+    respx.get("https://jobs.example.com/job/1").respond(
+        html="<h1>Data Analyst</h1><p>Acme Ltd, Leeds</p>"
+    )
 
     out, err = call(ctx, "fetch_advert", url="https://jobs.example.com/job/1")
     assert not err and out["status"] == "ok"

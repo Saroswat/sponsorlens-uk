@@ -24,7 +24,10 @@ def usage(i=1000, o=200, cr=0, cw=0):
 def text_response(payload, stop="end_turn"):
     text = payload if isinstance(payload, str) else json.dumps(payload)
     return SimpleNamespace(
-        content=[SimpleNamespace(type="text", text=text)], stop_reason=stop, usage=usage(), model="m"
+        content=[SimpleNamespace(type="text", text=text)],
+        stop_reason=stop,
+        usage=usage(),
+        model="m",
     )
 
 
@@ -81,7 +84,9 @@ def verdict_payload(**kw):
 def ctx(session_factory, sample_csv):
     clear_index_cache()
     with session_factory() as s:
-        ingest_file(s, sample_csv, source_url="x", register_date=date(2026, 11, 27), fetched_at=FETCHED)
+        ingest_file(
+            s, sample_csv, source_url="x", register_date=date(2026, 11, 27), fetched_at=FETCHED
+        )
     http = httpx.Client()
     yield ToolContext(
         session_factory=session_factory,
@@ -92,7 +97,10 @@ def ctx(session_factory, sample_csv):
     clear_index_cache()
 
 
-SEARCH = ("search_register", {"name": "Tesco Stores Ltd", "town": "Welwyn Garden City", "limit": None})
+SEARCH = (
+    "search_register",
+    {"name": "Tesco Stores Ltd", "town": "Welwyn Garden City", "limit": None},
+)
 ADVERT = "Data Analyst at Tesco Stores Ltd, Welwyn Garden City. Salary £40,000."
 
 
@@ -147,7 +155,9 @@ def test_invalid_json_is_sent_back_for_correction(ctx):
 
 def test_schema_violation_is_sent_back(ctx):
     bad = verdict_payload(verdict="ambiguous")  # ambiguous with one sponsor is invalid
-    client = FakeClient([tool_response(SEARCH), text_response(bad), text_response(verdict_payload())])
+    client = FakeClient(
+        [tool_response(SEARCH), text_response(bad), text_response(verdict_payload())]
+    )
     run = run_agent(ADVERT, ctx=ctx, client=client, model="m")
     assert run.verdict.verdict == "licensed_match"
     assert "ambiguous" in json.dumps(client.calls[2]["messages"][-1]["content"])
@@ -156,7 +166,9 @@ def test_schema_violation_is_sent_back(ctx):
 def test_ungrounded_sponsor_is_rejected(ctx):
     invented = verdict_payload()
     invented["matched_sponsors"][0]["organisation_name"] = "Tesco Wonderland Ltd"
-    client = FakeClient([tool_response(SEARCH), text_response(invented), text_response(verdict_payload())])
+    client = FakeClient(
+        [tool_response(SEARCH), text_response(invented), text_response(verdict_payload())]
+    )
     run = run_agent(ADVERT, ctx=ctx, client=client, model="m")
     assert run.verdict.matched_sponsors[0].organisation_name == "Tesco Stores Limited"
     assert "Tesco Wonderland Ltd" in json.dumps(client.calls[2]["messages"][-1]["content"])
@@ -175,13 +187,17 @@ def test_ungrounded_company_number_is_rejected(ctx):
             }
         ]
     )
-    client = FakeClient([tool_response(SEARCH), text_response(invented), text_response(verdict_payload())])
+    client = FakeClient(
+        [tool_response(SEARCH), text_response(invented), text_response(verdict_payload())]
+    )
     run = run_agent(ADVERT, ctx=ctx, client=client, model="m")
     assert run.verdict.companies_house == []
 
 
 def test_step_limit_forces_a_final_answer(ctx):
-    client = FakeClient([tool_response(SEARCH), tool_response(SEARCH), text_response(verdict_payload())])
+    client = FakeClient(
+        [tool_response(SEARCH), tool_response(SEARCH), text_response(verdict_payload())]
+    )
     run = run_agent(ADVERT, ctx=ctx, client=client, model="m", max_steps=2)
     assert run.verdict.verdict == "licensed_match"
     assert run.hit_step_limit
@@ -191,7 +207,9 @@ def test_step_limit_forces_a_final_answer(ctx):
 
 
 def test_gives_up_after_final_attempt_fails(ctx):
-    client = FakeClient([tool_response(SEARCH), tool_response(SEARCH), text_response("still not json")])
+    client = FakeClient(
+        [tool_response(SEARCH), tool_response(SEARCH), text_response("still not json")]
+    )
     with pytest.raises(AgentError):
         run_agent(ADVERT, ctx=ctx, client=client, model="m", max_steps=2)
 
@@ -209,7 +227,9 @@ def test_max_tokens_raises(ctx):
 
 
 def test_url_input_is_allowed_for_fetch(ctx):
-    client = FakeClient([text_response(verdict_payload(verdict="employer_unknown", matched_sponsors=[]))])
+    client = FakeClient(
+        [text_response(verdict_payload(verdict="employer_unknown", matched_sponsors=[]))]
+    )
     run_agent("https://jobs.example.com/job/1", ctx=ctx, client=client, model="m")
     assert ctx.allowed_urls == {"https://jobs.example.com/job/1"}
 
@@ -218,7 +238,10 @@ def test_url_input_is_allowed_for_fetch(ctx):
     ("text", "urls"),
     [
         ("see https://a.example/job?id=1.", ["https://a.example/job?id=1"]),
-        ("two: http://x.example/a and https://y.example/b)", ["http://x.example/a", "https://y.example/b"]),
+        (
+            "two: http://x.example/a and https://y.example/b)",
+            ["http://x.example/a", "https://y.example/b"],
+        ),
         ("no links here", []),
     ],
 )

@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field, model_validator
 
 STANDARD_CAVEATS: tuple[str, ...] = (
     "Holding a sponsor licence does not mean the employer is sponsoring this particular role.",
-    "This is not legal or immigration advice. Check the official GOV.UK register before relying on it.",
+    "This is not legal or immigration advice. "
+    "Check the official GOV.UK register before relying on it.",
 )
 
 
