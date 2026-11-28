@@ -1,4 +1,4 @@
-﻿import html
+import html
 import logging
 from datetime import UTC, date, datetime
 
@@ -15,13 +15,25 @@ from sponsorlens.web.ratelimit import CheckLimiter
 from tests.agent.test_loop import verdict_payload
 
 HX = {"HX-Request": "true"}
-ADVERT = "Data Analyst at Tesco Stores Ltd, Welwyn Garden City. GBP 40,000. Secret-advert-marker-123."
+ADVERT = (
+    "Data Analyst at Tesco Stores Ltd, Welwyn Garden City. GBP 40,000. Secret-advert-marker-123."
+)
 
 
 def make_run(**kw) -> AgentRun:
-    v = Verdict.from_draft(VerdictDraft.model_validate(verdict_payload(**kw)), register_date=date(2026, 11, 27))
-    return AgentRun(verdict=v, steps=2, hit_step_limit=False, tool_calls=[], usage=Usage(),
-                    cost_usd=0.01, latency_s=3.2, model="m")
+    v = Verdict.from_draft(
+        VerdictDraft.model_validate(verdict_payload(**kw)), register_date=date(2026, 11, 27)
+    )
+    return AgentRun(
+        verdict=v,
+        steps=2,
+        hit_step_limit=False,
+        tool_calls=[],
+        usage=Usage(),
+        cost_usd=0.01,
+        latency_s=3.2,
+        model="m",
+    )
 
 
 class FakeAgent:
@@ -41,16 +53,26 @@ class FakeAgent:
 def sf(session_factory, sample_csv):
     clear_index_cache()
     with session_factory() as s:
-        ingest_file(s, sample_csv, source_url="x", register_date=date(2026, 11, 27),
-                    fetched_at=datetime(2026, 11, 28, tzinfo=UTC))
+        ingest_file(
+            s,
+            sample_csv,
+            source_url="x",
+            register_date=date(2026, 11, 27),
+            fetched_at=datetime(2026, 11, 28, tzinfo=UTC),
+        )
     yield session_factory
     clear_index_cache()
 
 
 def client_for(sf, runner, limiter=None):
     settings = Settings(_env_file=None)
-    app = create_app(settings=settings, session_factory=sf, runner=runner,
-                     limiter=limiter or CheckLimiter(per_minute=100, per_day=100, global_per_day=100, max_concurrent=4))
+    app = create_app(
+        settings=settings,
+        session_factory=sf,
+        runner=runner,
+        limiter=limiter
+        or CheckLimiter(per_minute=100, per_day=100, global_per_day=100, max_concurrent=4),
+    )
     return TestClient(app)
 
 
@@ -139,7 +161,9 @@ def test_unexpected_error_returns_503(sf):
 
 def test_advert_text_is_never_logged(sf, caplog):
     with caplog.at_level(logging.DEBUG):
-        client_for(sf, FakeAgent(error=RuntimeError("boom"))).post("/check", data={"advert": ADVERT}, headers=HX)
+        client_for(sf, FakeAgent(error=RuntimeError("boom"))).post(
+            "/check", data={"advert": ADVERT}, headers=HX
+        )
         client_for(sf, FakeAgent()).post("/check", data={"advert": ADVERT}, headers=HX)
     assert "Secret-advert-marker-123" not in caplog.text
 
@@ -148,7 +172,11 @@ def test_basic_mode_without_agent(sf):
     c = client_for(sf, None)
     page = c.get("/")
     assert "Basic mode" in page.text
-    r = c.post("/check", data={"advert": "Data Analyst - Tesco Stores Ltd, Welwyn Garden City."}, headers=HX)
+    r = c.post(
+        "/check",
+        data={"advert": "Data Analyst - Tesco Stores Ltd, Welwyn Garden City."},
+        headers=HX,
+    )
     assert r.status_code == 200
     assert "Basic name match, not the AI check" in r.text
     assert "Tesco Stores Limited" in r.text
@@ -160,8 +188,12 @@ def test_role_eligibility_section_renders(sf):
     from tests.agent.test_verdict import _elig, _soc
 
     run = make_run()
-    run.verdict = Verdict.from_draft(VerdictDraft.model_validate(verdict_payload()), register_date=date(2026, 11, 27),
-                                     soc=_soc(), eligibility=[_elig()])
+    run.verdict = Verdict.from_draft(
+        VerdictDraft.model_validate(verdict_payload()),
+        register_date=date(2026, 11, 27),
+        soc=_soc(),
+        eligibility=[_elig()],
+    )
     r = client_for(sf, FakeAgent(result=run)).post("/check", data={"advert": ADVERT}, headers=HX)
     assert "SOC 2131" in r.text
     assert "Listed as eligible" in r.text
@@ -170,11 +202,20 @@ def test_role_eligibility_section_renders(sf):
 
 
 def test_changes_page(sf, sample_csv, tmp_path):
-    lines = sample_csv.read_text(encoding="utf-8").rstrip("\r\n") + "\nBrand New Widgets Ltd,Leeds,,Worker (A rating),Skilled Worker\n"
+    lines = (
+        sample_csv.read_text(encoding="utf-8").rstrip("\r\n")
+        + "\nBrand New Widgets Ltd,Leeds,,Worker (A rating),Skilled Worker\n"
+    )
     day2 = tmp_path / "d2.csv"
     day2.write_text(lines, encoding="utf-8")
     with sf() as s:
-        ingest_file(s, day2, source_url="x", register_date=date(2026, 11, 28), fetched_at=datetime(2026, 11, 28, tzinfo=UTC))
+        ingest_file(
+            s,
+            day2,
+            source_url="x",
+            register_date=date(2026, 11, 28),
+            fetched_at=datetime(2026, 11, 28, tzinfo=UTC),
+        )
     r = client_for(sf, FakeAgent()).get("/changes")
     assert r.status_code == 200
     assert "28 November 2026" in r.text and "Brand New Widgets Ltd" in r.text
@@ -185,7 +226,12 @@ def test_about_and_health(sf):
     c = client_for(sf, FakeAgent())
     assert "Privacy" in c.get("/about").text
     h = c.get("/healthz").json()
-    assert h == {"status": "ok", "version": h["version"], "register_date": "2026-11-27", "agent_available": True}
+    assert h == {
+        "status": "ok",
+        "version": h["version"],
+        "register_date": "2026-11-27",
+        "agent_available": True,
+    }
 
 
 def test_proxy_header_only_trusted_when_enabled(sf):
@@ -195,3 +241,19 @@ def test_proxy_header_only_trusted_when_enabled(sf):
     # forwarded header ignored by default: same client, so the second request is limited
     r = c.post("/check", data={"advert": ADVERT}, headers={**HX, "X-Forwarded-For": "2.2.2.2"})
     assert r.status_code == 429
+
+
+def test_head_and_favicon(sf):
+    c = client_for(sf, FakeAgent())
+    assert c.head("/").status_code == 200
+    assert c.get("/static/favicon.svg").status_code == 200
+
+
+def test_auto_runner_is_off_without_a_real_anthropic_key(sf):
+    from sponsorlens.web.app import build_agent_runner
+
+    assert build_agent_runner(Settings(_env_file=None, anthropic_api_key=""), sf) is None
+    assert (
+        build_agent_runner(Settings(_env_file=None, anthropic_api_key="AIzaWrongProvider"), sf)
+        is None
+    )

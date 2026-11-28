@@ -21,6 +21,7 @@ uv run python -m sponsorlens ingest       # download today's register, snapshot 
 uv run python -m sponsorlens ingest --file path.csv          # ingest a local CSV
 uv run python -m sponsorlens search "Tesco Stores" --town Welwyn   # fuzzy register search (--json)
 uv run python -m sponsorlens changes      # licences added/removed in recent snapshots
+uv run python -m sponsorlens serve --reload   # web app on http://127.0.0.1:8000 (basic mode without an Anthropic key)
 uv run python -m sponsorlens ingest-soc   # snapshot SOC coding index + Appendix tables, embed index (~3 min)
 uv run python -m sponsorlens eligibility 2131 --salary 52000 --hours 37.5   # free, no API
 uv run ruff format; uv run ruff check     # format + lint

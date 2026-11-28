@@ -1,5 +1,6 @@
 """Application settings, read from environment variables and `.env`."""
 
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -34,6 +35,29 @@ class Settings(BaseSettings):
     @property
     def raw_dir(self) -> Path:
         return self.data_dir / "raw"
+
+    @property
+    def anthropic_key(self) -> str | None:
+        """The Anthropic API key, or None if unset, blank, or clearly not an Anthropic key."""
+        value = self.anthropic_api_key.get_secret_value().strip() if self.anthropic_api_key else ""
+        if not value:
+            return None
+        if not value.startswith("sk-ant-"):
+            logging.getLogger(__name__).warning(
+                "ANTHROPIC_API_KEY doesn't start with 'sk-ant-', so it isn't an Anthropic key; "
+                "the AI checker is treated as not configured"
+            )
+            return None
+        return value
+
+    @property
+    def companies_house_key(self) -> str | None:
+        value = (
+            self.companies_house_api_key.get_secret_value().strip()
+            if self.companies_house_api_key
+            else ""
+        )
+        return value or None
 
 
 @lru_cache

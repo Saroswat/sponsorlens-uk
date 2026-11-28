@@ -1,4 +1,4 @@
-﻿"""In-process rate limiting for the public /check endpoint.
+"""In-process rate limiting for the public /check endpoint.
 
 Per visitor (salted hash of the IP, never the IP itself): N per minute and M per day. A global
 daily cap bounds API spend, and a concurrency cap bounds memory/CPU. State is in memory only,
@@ -31,7 +31,7 @@ class LimitExceeded(Exception):
 
 @dataclass
 class Slot:
-    _limiter: "CheckLimiter"
+    _limiter: CheckLimiter
     _released: bool = False
 
     def release(self) -> None:
@@ -39,7 +39,7 @@ class Slot:
             self._released = True
             self._limiter._release()
 
-    def __enter__(self) -> "Slot":
+    def __enter__(self) -> Slot:
         return self
 
     def __exit__(self, *exc: object) -> None:

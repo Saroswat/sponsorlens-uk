@@ -122,7 +122,7 @@ def make_anthropic_client(settings):  # type: ignore[no-untyped-def]
     """Anthropic client; uses ANTHROPIC_API_KEY from .env if set, else the SDK's own lookup."""
     import anthropic
 
-    key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
+    key = settings.anthropic_key
     return anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
 
 
@@ -205,11 +205,7 @@ def check(
         raise typer.Exit(2)
 
     settings, session_factory = _setup(verbose)
-    ch_key = (
-        settings.companies_house_api_key.get_secret_value()
-        if settings.companies_house_api_key
-        else None
-    )
+    ch_key = settings.companies_house_key
     if not ch_key:
         typer.echo(
             "Note: COMPANIES_HOUSE_API_KEY not set; running without Companies House.", err=True
@@ -326,3 +322,29 @@ def eligibility(
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
     typer.echo(result.model_dump_json(indent=2))
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Interface to bind.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Auto-reload on code changes (dev).")] = False,
+) -> None:
+    """Run the web app."""
+    import os
+
+    import uvicorn
+
+    port = int(os.environ.get("PORT", port))  # hosts like Render/Fly/Cloud Run set PORT
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    uvicorn.run(
+        "sponsorlens.web.app:create_app",
+        factory=True,
+        host=host,
+        port=port,
+        reload=reload,
+        proxy_headers=get_settings().trust_proxy_headers,
+        log_level="info",
+    )

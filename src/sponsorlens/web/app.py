@@ -56,7 +56,7 @@ SECURITY_HEADERS = {
 
 def build_agent_runner(settings: Settings, session_factory: sessionmaker[Session]) -> Runner | None:
     """Real agent runner, or None when no Anthropic API key is configured."""
-    if not settings.anthropic_api_key:
+    if not settings.anthropic_key:
         return None
     from sponsorlens.agent.loop import run_agent
     from sponsorlens.agent.tools import ToolContext
@@ -68,7 +68,7 @@ def build_agent_runner(settings: Settings, session_factory: sessionmaker[Session
     client = make_anthropic_client(settings)
     http = make_client()
     embedder = FastEmbedder(cache_dir=settings.data_dir / "models")
-    ch_key = settings.companies_house_api_key.get_secret_value() if settings.companies_house_api_key else None
+    ch_key = settings.companies_house_key
 
     def run(advert: str) -> AgentRun:
         ctx = ToolContext(
@@ -78,8 +78,12 @@ def build_agent_runner(settings: Settings, session_factory: sessionmaker[Session
             embedder=embedder,
         )
         return run_agent(
-            advert, ctx=ctx, client=client, model=settings.anthropic_model,
-            effort=settings.anthropic_effort, max_steps=settings.agent_max_steps,
+            advert,
+            ctx=ctx,
+            client=client,
+            model=settings.anthropic_model,
+            effort=settings.anthropic_effort,
+            max_steps=settings.agent_max_steps,
         )
 
     return run
@@ -99,7 +103,9 @@ def create_app(
         engine = make_engine(settings.database_url)
         ensure_schema(engine)
         session_factory = make_session_factory(engine)
-    agent: Runner | None = build_agent_runner(settings, session_factory) if runner == "auto" else runner  # type: ignore[assignment]
+    agent: Runner | None = (
+        build_agent_runner(settings, session_factory) if runner == "auto" else runner
+    )  # type: ignore[assignment]
     limiter = limiter or CheckLimiter(
         per_minute=settings.rate_limit_per_minute,
         per_day=settings.rate_limit_per_day,
@@ -107,7 +113,9 @@ def create_app(
         max_concurrent=settings.max_concurrent_checks,
     )
 
-    app = FastAPI(title="SponsorLens UK", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(
+        title="SponsorLens UK", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
+    )
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals.update(
@@ -130,7 +138,11 @@ def create_app(
         }
 
     def page(request: Request, name: str, status: int = 200, **ctx: Any) -> HTMLResponse:
-        base = {"agent_available": agent is not None, "max_chars": settings.max_advert_chars, **register_info()}
+        base = {
+            "agent_available": agent is not None,
+            "max_chars": settings.max_advert_chars,
+            **register_info(),
+        }
         return templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status)
 
     def result(request: Request, partial: str, status: int = 200, **ctx: Any) -> HTMLResponse:
@@ -145,7 +157,7 @@ def create_app(
                 return forwarded.split(",")[0].strip()
         return request.client.host if request.client else "unknown"
 
-    @app.get("/", response_class=HTMLResponse)
+    @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def index(request: Request) -> HTMLResponse:
         return page(request, "index.html")
 
@@ -153,23 +165,45 @@ def create_app(
     def check(request: Request, advert: str = Form(""), url: str = Form("")) -> Response:
         text, link = advert.strip(), url.strip()
         if not text and not link:
-            return result(request, "_error.html", 400, message="Paste the advert text or enter its web address.")
+            return result(
+                request,
+                "_error.html",
+                400,
+                message="Paste the advert text or enter its web address.",
+            )
         if len(text) > settings.max_advert_chars:
-            return result(request, "_error.html", 400,
-                          message=f"That advert is too long. Please paste at most {settings.max_advert_chars:,} characters.")
+            return result(
+                request,
+                "_error.html",
+                400,
+                message=f"That advert is too long. Please paste at most {settings.max_advert_chars:,} characters.",
+            )
         if link:
             parts = urlparse(link)
             if parts.scheme not in ("http", "https") or not parts.hostname or len(link) > 2000:
-                return result(request, "_error.html", 400, message="That doesn't look like a web address (it should start with https://).")
+                return result(
+                    request,
+                    "_error.html",
+                    400,
+                    message="That doesn't look like a web address (it should start with https://).",
+                )
         if agent is None and not text:
-            return result(request, "_error.html", 400,
-                          message="Reading adverts from a web address needs the AI checker, which isn't switched on here. Please paste the advert text instead.")
+            return result(
+                request,
+                "_error.html",
+                400,
+                message="Reading adverts from a web address needs the AI checker, which isn't switched on here. Please paste the advert text instead.",
+            )
 
         try:
             slot = limiter.acquire(client_id(request))
         except LimitExceeded as exc:
-            response = result(request, "_error.html", 429 if exc.scope != "busy" else 503,
-                              message=LIMIT_MESSAGES[exc.scope])
+            response = result(
+                request,
+                "_error.html",
+                429 if exc.scope != "busy" else 503,
+                message=LIMIT_MESSAGES[exc.scope],
+            )
             response.headers["Retry-After"] = str(exc.retry_after)
             return response
 
@@ -182,16 +216,30 @@ def create_app(
             try:
                 run = agent(agent_input)
             except AgentRefused:
-                return result(request, "_error.html", 422,
-                              message="We couldn't assess this text. Please check it's a job advert and try again.")
+                return result(
+                    request,
+                    "_error.html",
+                    422,
+                    message="We couldn't assess this text. Please check it's a job advert and try again.",
+                )
             except AgentError:
                 log.warning("Agent failed to produce a verdict")
-                return result(request, "_error.html", 502,
-                              message="We couldn't reach a reliable answer for this advert. Please try again, or paste the text if you used a link.")
-            except Exception as exc:  # API outages, network errors: never leak details or the advert
+                return result(
+                    request,
+                    "_error.html",
+                    502,
+                    message="We couldn't reach a reliable answer for this advert. Please try again, or paste the text if you used a link.",
+                )
+            except (
+                Exception
+            ) as exc:  # API outages, network errors: never leak details or the advert
                 log.error("Check failed: %s", type(exc).__name__)
-                return result(request, "_error.html", 503,
-                              message="The checker is unavailable right now. Please try again later.")
+                return result(
+                    request,
+                    "_error.html",
+                    503,
+                    message="The checker is unavailable right now. Please try again later.",
+                )
         return result(request, "_verdict.html", run=run, v=run.verdict)
 
     @app.get("/changes", response_class=HTMLResponse)
@@ -207,11 +255,15 @@ def create_app(
     @app.get("/healthz")
     def healthz() -> JSONResponse:
         info = register_info()
-        return JSONResponse({
-            "status": "ok",
-            "version": __version__,
-            "register_date": info["register_date"].isoformat() if info["register_date"] else None,
-            "agent_available": agent is not None,
-        })
+        return JSONResponse(
+            {
+                "status": "ok",
+                "version": __version__,
+                "register_date": info["register_date"].isoformat()
+                if info["register_date"]
+                else None,
+                "agent_available": agent is not None,
+            }
+        )
 
     return app

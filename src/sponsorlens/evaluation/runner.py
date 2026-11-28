@@ -98,11 +98,7 @@ def make_agent_predictor(
     client = make_anthropic_client(settings)
     http = make_client()
     embedder = FastEmbedder(cache_dir=settings.data_dir / "models")
-    ch_key = (
-        settings.companies_house_api_key.get_secret_value()
-        if settings.companies_house_api_key
-        else None
-    )
+    ch_key = settings.companies_house_key
 
     def predict(case: dict[str, Any]) -> dict[str, Any]:
         ctx = ToolContext(
