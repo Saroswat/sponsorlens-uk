@@ -50,3 +50,9 @@ target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Markdown table rows and test data read better unwrapped.
+"src/sponsorlens/evaluation/runner.py" = ["E501"]
+"evals/run.py" = ["E501"]
+"tests/**" = ["E501"]

@@ -1,0 +1,388 @@
+{
+ "register_date": "2026-11-27",
+ "soc_index_version": "Version 14: 27 August 2026",
+ "system": "baseline_oracle",
+ "label": "Fuzzy-only baseline (employer name given)",
+ "run_at": "2026-11-28T11:05:05+00:00",
+ "n": 50,
+ "elapsed_s": 10.8,
+ "cost_usd": 0.0,
+ "preds": {
+  "c01": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Deloitte LLP"
+   ],
+   "employer": "Deloitte LLP"
+  },
+  "c02": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Rolls-Royce plc"
+   ],
+   "employer": "Rolls-Royce plc"
+  },
+  "c03": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Goldman Sachs International"
+   ],
+   "employer": "Goldman Sachs International"
+  },
+  "c04": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "AstraZeneca UK Limited"
+   ],
+   "employer": "AstraZeneca UK Limited"
+  },
+  "c05": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Monzo Bank Ltd"
+   ],
+   "employer": "Monzo Bank"
+  },
+  "c06": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Arm Limited"
+   ],
+   "employer": "Arm Limited"
+  },
+  "c07": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "CASA BAMBOO LTD T/a Pho Le Vietnamese Restaurant"
+   ],
+   "employer": "Pho Le Vietnamese Restaurant"
+  },
+  "c08": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Everest Kitchen Ltd T/A Gurkha Swindon"
+   ],
+   "employer": "Gurkha Swindon"
+  },
+  "c09": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "862 LTD t/a The McMillan Bar + Chop House"
+   ],
+   "employer": "The McMillan Bar + Chop House"
+  },
+  "c10": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "92721 LTD trading as Decorum Restaurant"
+   ],
+   "employer": "Decorum Restaurant"
+  },
+  "c11": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Aash Pharm Limited T/A Horn Lane Pharmacy"
+   ],
+   "employer": "Horn Lane Pharmacy"
+  },
+  "c12": {
+   "verdict": "licensed_match",
+   "confidence": 0.95,
+   "sponsors": [
+    "Pret a Manger (Europe) Limited"
+   ],
+   "employer": "Pret A Manger"
+  },
+  "c13": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Nando's Ltd"
+   ],
+   "employer": "Nando's"
+  },
+  "c14": {
+   "verdict": "likely_match",
+   "confidence": 0.72,
+   "sponsors": [
+    "Aldi Stores Limited"
+   ],
+   "employer": "Aldi UK"
+  },
+  "c15": {
+   "verdict": "likely_match",
+   "confidence": 0.73,
+   "sponsors": [
+    "J Sainsbury Plc"
+   ],
+   "employer": "Sainsbury's"
+  },
+  "c16": {
+   "verdict": "likely_match",
+   "confidence": 0.68,
+   "sponsors": [
+    "Lidl Great Britain Limited"
+   ],
+   "employer": "Lidl"
+  },
+  "c17": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Wagamama Limited"
+   ],
+   "employer": "wagamama"
+  },
+  "c18": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Revolut Ltd"
+   ],
+   "employer": "Revolut"
+  },
+  "c19": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Accenture (UK) Limited"
+   ],
+   "employer": "Accenture UK Ltd"
+  },
+  "c20": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Canon (UK) Ltd"
+   ],
+   "employer": "Canon UK Limited"
+  },
+  "c21": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Samsung Electronics (UK) Limited"
+   ],
+   "employer": "Samsung Electronics UK"
+  },
+  "c22": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "F-Secure (UK) Limited"
+   ],
+   "employer": "F-Secure UK Ltd"
+  },
+  "c23": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Google (UK) Limited"
+   ],
+   "employer": "Google UK"
+  },
+  "c24": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "WHISPER FILMS LIMITED"
+   ],
+   "employer": "Whisper Films Ltd"
+  },
+  "c25": {
+   "verdict": "ambiguous",
+   "confidence": 0.5,
+   "sponsors": [
+    "WHISPER FILMS LIMITED",
+    "Whisper Films Ltd"
+   ],
+   "employer": "Whisper Films"
+  },
+  "c26": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "PARK NEWS LTD"
+   ],
+   "employer": "Park News Ltd"
+  },
+  "c27": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Trinity Partnership"
+   ],
+   "employer": "Trinity Partnership"
+  },
+  "c28": {
+   "verdict": "ambiguous",
+   "confidence": 0.5,
+   "sponsors": [
+    "St. Johns Medical Centre",
+    "St Johns Medical Centre",
+    "St John's Way Medical Centre"
+   ],
+   "employer": "St Johns Medical Centre"
+  },
+  "c29": {
+   "verdict": "ambiguous",
+   "confidence": 0.5,
+   "sponsors": [
+    "Sandhata Technologies Limited",
+    "Sandhata Technologies Ltd"
+   ],
+   "employer": "Sandhata Technologies"
+  },
+  "c30": {
+   "verdict": "not_found",
+   "confidence": 0.6,
+   "sponsors": [],
+   "employer": "ekaterra UK Limited"
+  },
+  "c31": {
+   "verdict": "not_found",
+   "confidence": 0.58,
+   "sponsors": [],
+   "employer": "Namesco Limited"
+  },
+  "c32": {
+   "verdict": "not_found",
+   "confidence": 0.67,
+   "sponsors": [],
+   "employer": "Lab21 Limited"
+  },
+  "c33": {
+   "verdict": "not_found",
+   "confidence": 0.6,
+   "sponsors": [],
+   "employer": "Reconnects Services Europe Limited"
+  },
+  "c34": {
+   "verdict": "not_found",
+   "confidence": 0.6,
+   "sponsors": [],
+   "employer": "Tender Connect Limited"
+  },
+  "c35": {
+   "verdict": "employer_unknown",
+   "confidence": 0.6,
+   "sponsors": [],
+   "employer": null
+  },
+  "c36": {
+   "verdict": "employer_unknown",
+   "confidence": 0.6,
+   "sponsors": [],
+   "employer": null
+  },
+  "c37": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "AstraZeneca UK Limited"
+   ],
+   "employer": "AstraZeneca UK"
+  },
+  "c38": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Monzo Bank Ltd"
+   ],
+   "employer": "Monzo Bank"
+  },
+  "c39": {
+   "verdict": "employer_unknown",
+   "confidence": 0.6,
+   "sponsors": [],
+   "employer": null
+  },
+  "c40": {
+   "verdict": "advert_excludes_sponsorship",
+   "confidence": 1.0,
+   "sponsors": [
+    "Deloitte LLP"
+   ],
+   "employer": "Deloitte LLP"
+  },
+  "c41": {
+   "verdict": "advert_excludes_sponsorship",
+   "confidence": 1.0,
+   "sponsors": [
+    "Wagamama Limited"
+   ],
+   "employer": "wagamama"
+  },
+  "c42": {
+   "verdict": "advert_excludes_sponsorship",
+   "confidence": 0.69,
+   "sponsors": [
+    "Fellow Studio Ltd"
+   ],
+   "employer": "Fernhollow Studio Ltd"
+  },
+  "c43": {
+   "verdict": "advert_excludes_sponsorship",
+   "confidence": 1.0,
+   "sponsors": [
+    "Revolut Ltd"
+   ],
+   "employer": "Revolut"
+  },
+  "c44": {
+   "verdict": "licensed_match",
+   "confidence": 1.0,
+   "sponsors": [
+    "Monzo Bank Ltd"
+   ],
+   "employer": "Monzo Bank"
+  },
+  "c45": {
+   "verdict": "not_found",
+   "confidence": 0.64,
+   "sponsors": [],
+   "employer": "Bluebell Artisan Bakery Ltd"
+  },
+  "c46": {
+   "verdict": "not_found",
+   "confidence": 0.64,
+   "sponsors": [],
+   "employer": "Quarrybrook Analytics Ltd"
+  },
+  "c47": {
+   "verdict": "not_found",
+   "confidence": 0.64,
+   "sponsors": [],
+   "employer": "Northgate Harbour Logistics Ltd"
+  },
+  "c48": {
+   "verdict": "not_found",
+   "confidence": 0.58,
+   "sponsors": [],
+   "employer": "Tescoe Interiors Ltd"
+  },
+  "c49": {
+   "verdict": "not_found",
+   "confidence": 0.62,
+   "sponsors": [],
+   "employer": "Royce Shine Valeting Ltd"
+  },
+  "c50": {
+   "verdict": "not_found",
+   "confidence": 0.64,
+   "sponsors": [],
+   "employer": "Amazonia Plant Studio Ltd"
+  }
+ }
+}

@@ -11,10 +11,26 @@ from sponsorlens.search import clear_index_cache
     ("advert", "employer", "town"),
     [
         ("Senior Tax Consultant - Deloitte LLP, London. Join our team.", "Deloitte LLP", "London"),
-        ("Backend Engineer (Go) at Monzo Bank, London or remote UK.", "Monzo Bank", "London or remote UK"),
-        ("Goldman Sachs International is hiring a Strats Analyst in London.", "Goldman Sachs International", None),
-        ("Northbridge Recruitment is hiring on behalf of AstraZeneca UK for a Scientist in Cambridge.", "AstraZeneca UK", None),
-        ("Head Chef - wagamama, Manchester Piccadilly.", None, None),  # lower-case brand: heuristic misses
+        (
+            "Backend Engineer (Go) at Monzo Bank, London or remote UK.",
+            "Monzo Bank",
+            "London or remote UK",
+        ),
+        (
+            "Goldman Sachs International is hiring a Strats Analyst in London.",
+            "Goldman Sachs International",
+            None,
+        ),
+        (
+            "Northbridge Recruitment is hiring on behalf of AstraZeneca UK for a Scientist in Cambridge.",
+            "AstraZeneca UK",
+            None,
+        ),
+        (
+            "Head Chef - wagamama, Manchester Piccadilly.",
+            None,
+            None,
+        ),  # lower-case brand: heuristic misses
     ],
 )
 def test_extract_employer(advert, employer, town):
@@ -44,8 +60,13 @@ def test_cues(advert, recruiter, excludes):
 def loaded(session_factory, sample_csv):
     clear_index_cache()
     with session_factory() as s:
-        ingest_file(s, sample_csv, source_url="x", register_date=date(2026, 11, 27),
-                    fetched_at=datetime(2026, 11, 28, tzinfo=UTC))
+        ingest_file(
+            s,
+            sample_csv,
+            source_url="x",
+            register_date=date(2026, 11, 27),
+            fetched_at=datetime(2026, 11, 28, tzinfo=UTC),
+        )
     yield session_factory
     clear_index_cache()
 
@@ -64,5 +85,7 @@ def test_decisions(loaded):
         p = baseline_predict(s, "Auditor - Deloitte LLP, London. We cannot sponsor visas.")
         assert p.verdict == "advert_excludes_sponsorship" and p.sponsors == ["Deloitte LLP"]
 
-        p = baseline_predict(s, "Head Chef - wagamama, Leeds.", oracle_employer="Tesco Stores", use_oracle=True)
+        p = baseline_predict(
+            s, "Head Chef - wagamama, Leeds.", oracle_employer="Tesco Stores", use_oracle=True
+        )
         assert p.sponsors == ["Tesco Stores Limited"]

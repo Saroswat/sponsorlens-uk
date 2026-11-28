@@ -29,9 +29,13 @@ _EXCLUDES = re.compile(
     re.IGNORECASE,
 )
 _PATTERNS = [
-    re.compile(rf"^\s*[^\n]*?\s[-–]\s+({_NAME})\s*(?:,|\.|\bis\b|\bin\b)"),  # "Title - Company, Town"
+    re.compile(
+        rf"^\s*[^\n]*?\s[-–]\s+({_NAME})\s*(?:,|\.|\bis\b|\bin\b)"
+    ),  # "Title - Company, Town"
     re.compile(rf"\bat\s+({_NAME})\s*(?:,|\.|\bin\b|$)"),  # "Title at Company, Town"
-    re.compile(rf"^\s*({_NAME})\s+is\s+(?:hiring|looking|recruiting|seeking)"),  # "Company is hiring"
+    re.compile(
+        rf"^\s*({_NAME})\s+is\s+(?:hiring|looking|recruiting|seeking)"
+    ),  # "Company is hiring"
     re.compile(rf"\b(?:Company|Employer):\s*({_NAME})"),
 ]
 _TOWN_AFTER = r"(?:,|\bin\b)\s*([A-Z][^.\n]{1,60})"
@@ -79,13 +83,18 @@ def extract(advert: str) -> Extraction:
         t = re.match(_TOWN_AFTER, rest)
         if t:
             town = t.group(1).strip()
-    return Extraction(employer=employer, town=town, recruiter=recruiter, excludes_sponsorship=excludes)
+    return Extraction(
+        employer=employer, town=town, recruiter=recruiter, excludes_sponsorship=excludes
+    )
 
 
 def decide(session: Session, employer: str | None, town: str | None, excludes: bool) -> Prediction:
     if not employer:
-        return Prediction(verdict="advert_excludes_sponsorship" if excludes else "employer_unknown",
-                          confidence=0.6, employer=None)
+        return Prediction(
+            verdict="advert_excludes_sponsorship" if excludes else "employer_unknown",
+            confidence=0.6,
+            employer=None,
+        )
     result = search_register(session, employer, town=town, limit=5)
     cands = result.candidates
     top = cands[0] if cands else None
@@ -110,8 +119,9 @@ def decide(session: Session, employer: str | None, town: str | None, excludes: b
     return Prediction(verdict=verdict, confidence=confidence, sponsors=sponsors, employer=employer)
 
 
-def baseline_predict(session: Session, advert: str, oracle_employer: str | None = None,
-                     use_oracle: bool = False) -> Prediction:
+def baseline_predict(
+    session: Session, advert: str, oracle_employer: str | None = None, use_oracle: bool = False
+) -> Prediction:
     ex = extract(advert)
     employer = oracle_employer if use_oracle else ex.employer
     if use_oracle and oracle_employer is None:

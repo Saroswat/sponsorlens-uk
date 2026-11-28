@@ -26,7 +26,9 @@ uv run python -m sponsorlens eligibility 2131 --salary 52000 --hours 37.5   # fr
 uv run ruff format; uv run ruff check     # format + lint
 uv run python -m sponsorlens check "<advert text or URL>"   # agent verdict - COSTS API CREDITS
 uv run python -m sponsorlens check --file advert.txt --json    # from a file, full JSON run
-uv run python evals/run.py                # agent evals — COSTS API CREDITS, run manually
+uv run python evals/run.py                # free: baselines + SOC retrieval, rebuilds evals/report.md
+uv run python evals/run.py --systems agent soc_agent --limit 3   # paid smoke run - COSTS API CREDITS (asks first)
+uv run python evals/run.py --report-only  # rebuild report.md from evals/results/
 ```
 Config comes from `.env` (see `.env.example`): `DATABASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `COMPANIES_HOUSE_API_KEY`.
 

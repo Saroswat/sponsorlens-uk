@@ -1,0 +1,354 @@
+{
+ "register_date": "2026-11-27",
+ "soc_index_version": "Version 14: 27 August 2026",
+ "system": "soc_retrieval",
+ "label": "Fuzzy + embeddings, no model",
+ "run_at": "2026-11-28T11:05:10+00:00",
+ "n": 38,
+ "elapsed_s": 3.4,
+ "cost_usd": 0.0,
+ "preds": {
+  "soc01": {
+   "codes": [
+    "2131",
+    "2440",
+    "2161"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc02": {
+   "codes": [
+    "2455",
+    "1251",
+    "2440"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc03": {
+   "codes": [
+    "2440",
+    "2131",
+    "1251"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc04": {
+   "codes": [
+    "2127",
+    "2131",
+    "2440"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc05": {
+   "codes": [
+    "3544",
+    "3132",
+    "2134"
+   ],
+   "eligibility_status": "transitional_only",
+   "expected_eligibility_status": "transitional_only"
+  },
+  "soc06": {
+   "codes": [
+    "2422",
+    "2434",
+    "3544"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc07": {
+   "codes": [
+    "2133",
+    "3549",
+    "2431"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc08": {
+   "codes": [
+    "2212",
+    "2139",
+    "2481"
+   ],
+   "eligibility_status": "eligible_pay_scale",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc09": {
+   "codes": [
+    "2139",
+    "2133",
+    "2212"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc10": {
+   "codes": [
+    "2134",
+    "2139",
+    "3571"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "transitional_only"
+  },
+  "soc11": {
+   "codes": [
+    "5434",
+    "9261",
+    "5436"
+   ],
+   "eligibility_status": "transitional_only",
+   "expected_eligibility_status": "transitional_only"
+  },
+  "soc12": {
+   "codes": [
+    "6135",
+    "6136",
+    "6111"
+   ],
+   "eligibility_status": "transitional_only",
+   "expected_eligibility_status": "transitional_only"
+  },
+  "soc13": {
+   "codes": [
+    "2134",
+    "2136",
+    "1137"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc14": {
+   "codes": [
+    "2433",
+    "2133",
+    "3544"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc15": {
+   "codes": [
+    "2237",
+    "2236",
+    "2235"
+   ],
+   "eligibility_status": "eligible_pay_scale",
+   "expected_eligibility_status": "eligible_pay_scale"
+  },
+  "soc16": {
+   "codes": [
+    "2235",
+    "2236",
+    "2237"
+   ],
+   "eligibility_status": "eligible_pay_scale",
+   "expected_eligibility_status": "eligible_pay_scale"
+  },
+  "soc17": {
+   "codes": [
+    "2421",
+    "4122",
+    "2452"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc18": {
+   "codes": [
+    "2412",
+    "2423",
+    "2421"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc19": {
+   "codes": [
+    "4122",
+    "4132",
+    "4136"
+   ],
+   "eligibility_status": "transitional_only",
+   "expected_eligibility_status": "transitional_only"
+  },
+  "soc20": {
+   "codes": [
+    "2493",
+    "3554",
+    "2434"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "transitional_only"
+  },
+  "soc21": {
+   "codes": [
+    "8211",
+    "8229",
+    "8214"
+   ],
+   "eligibility_status": "not_eligible",
+   "expected_eligibility_status": "not_eligible"
+  },
+  "soc22": {
+   "codes": [
+    "5241",
+    "5246",
+    "8143"
+   ],
+   "eligibility_status": "transitional_only",
+   "expected_eligibility_status": "transitional_only"
+  },
+  "soc23": {
+   "codes": [
+    "2313",
+    "2314",
+    "4215"
+   ],
+   "eligibility_status": "eligible_pay_scale",
+   "expected_eligibility_status": "eligible_pay_scale"
+  },
+  "soc24": {
+   "codes": [
+    "2121",
+    "5319",
+    "1122"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc25": {
+   "codes": [
+    "2453",
+    "3541",
+    "2454"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc26": {
+   "codes": [
+    "2412",
+    "2411",
+    "4212"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc27": {
+   "codes": [
+    "2251",
+    "7114",
+    "4133"
+   ],
+   "eligibility_status": "eligible_pay_scale",
+   "expected_eligibility_status": "eligible_pay_scale"
+  },
+  "soc28": {
+   "codes": [
+    "7111",
+    "7112",
+    "4123"
+   ],
+   "eligibility_status": "not_eligible",
+   "expected_eligibility_status": "not_eligible"
+  },
+  "soc29": {
+   "codes": [
+    "9252",
+    "9225",
+    "1242"
+   ],
+   "eligibility_status": "not_eligible",
+   "expected_eligibility_status": "not_eligible"
+  },
+  "soc30": {
+   "codes": [
+    "3556",
+    "2132",
+    "1122"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc31": {
+   "codes": [
+    "2311",
+    "2312",
+    "2313"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc32": {
+   "codes": [
+    "2221",
+    "6131",
+    "6222"
+   ],
+   "eligibility_status": "eligible_pay_scale",
+   "expected_eligibility_status": "eligible_pay_scale"
+  },
+  "soc33": {
+   "codes": [
+    "2142",
+    "3421",
+    "2126"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc34": {
+   "codes": [
+    "9263",
+    "9253",
+    "9259"
+   ],
+   "eligibility_status": "not_eligible",
+   "expected_eligibility_status": "not_eligible"
+  },
+  "soc35": {
+   "codes": [
+    "7211",
+    "7219",
+    "4129"
+   ],
+   "eligibility_status": "not_eligible",
+   "expected_eligibility_status": "not_eligible"
+  },
+  "soc36": {
+   "codes": [
+    "1131",
+    "3556",
+    "2161"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc37": {
+   "codes": [
+    "1241",
+    "1242",
+    "1222"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  },
+  "soc38": {
+   "codes": [
+    "2141",
+    "2142",
+    "3120"
+   ],
+   "eligibility_status": "eligible",
+   "expected_eligibility_status": "eligible"
+  }
+ }
+}
