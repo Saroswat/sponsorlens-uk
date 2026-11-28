@@ -38,6 +38,10 @@ Config comes from `.env` (see `.env.example`): `DATABASE_URL`, `ANTHROPIC_API_KE
 - Formatting/linting: `ruff format` and `ruff check`.
 - Small, focused commits with clear imperative messages.
 
+## External services rules
+- **Never call or scrape CascotWeb (`cascotweb.warwick.ac.uk`)** from app code, scripts, tests or tooling. The owner uses it by hand only, to fill `cascot_code` in `evals/soc_cases.jsonl`.
+- Data sources (GOV.UK, ONS, Companies House) must be verified against the live source before relying on them, and fetched politely (short timeouts, caching, a generic User-Agent).
+
 ## Privacy rules
 - Never store pasted advert text by default. Log only anonymised metrics.
 - Secrets only in `.env` (git-ignored) or host secret stores. Never commit them.

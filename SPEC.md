@@ -26,6 +26,7 @@ No login, no signup. Fast and simple.
   - Holding a sponsor licence does **not** mean the employer is sponsoring this particular role.
   - This is **not** legal or immigration advice.
 - A **confidence score** (0–1).
+- From Milestone 2b: an indicative **role-eligibility** check (SOC candidates, occupation eligibility, salary vs going rate). See §6b.
 
 ## 3. Data sources
 
@@ -98,12 +99,63 @@ Each tool is typed, unit-tested, and returns structured JSON.
   It compares a **fuzzy-only baseline** with **the agent** and writes `evals/report.md`.
 - CI runs unit tests on every push. Agent evals run manually or on a schedule, because they cost API credits.
 
+## 6b. Role eligibility (Milestone 2b)
+
+Extend the verdict with an **indicative** check of whether the advertised role could be sponsored.
+
+### 6b.1 Data sources
+Verify each source, its licence and format before relying on it. Ingest both with dated snapshots, like the register.
+
+| Source | What we take | Location (checked 2026-11-28) | Licence |
+|---|---|---|---|
+| **ONS SOC 2020 Volume 2: the coding index** | Job titles mapped to SOC 2020 unit groups (4-digit codes) | ONS page `.../standardoccupationalclassificationsoc/soc2020/soc2020volume2codingrulesandconventions`, which links an Excel file (`soc2020volume2thecodingindexexcel20260827v4.xlsx`) and a zip. The filename changes with each version, so discover it from the page | Open Government Licence (to confirm on the page before the first ingest) |
+| **GOV.UK Immigration Rules Appendix Skilled Occupations** | Eligible SOC 2020 codes, which table each is in, example job titles, going rates | GOV.UK Content API: `https://www.gov.uk/api/content/guidance/immigration-rules/immigration-rules-appendix-skilled-occupations` (HTML tables in `details.body`) | Open Government Licence (Crown copyright) |
+
+The Appendix as of 2026-11-28 (last changed 2025-11-11, HC 1333) has 11 tables:
+- **Table 1:** RQF 6+ occupations, going rates from the median of ASHE (the Annual Survey of Hours and Earnings); columns for Skilled Worker options A–E
+- **Table 2:** going rates from the 25th percentile of ASHE, for Skilled Worker options F–J, Global Business Mobility and Scale-up
+- **Table 3:** health and education occupations paid on national pay scales
+- **Tables 4–5:** healthcare bands and education roles by nation
+- **Table 6:** occupations that are **not eligible**
+- **Tables 1a, 2a, 2aa, 2b, 3a:** transitional. They apply only to people who already held permission under the rules in force before 22 July 2025.
+
+Parse the tables into a structured table (SOC code, title, table ID, each going-rate column, hourly rate, PhD-points flag) and record the **retrieval date** and the page's `public_updated_at`. As with the register CSV, fail loudly if table headings or columns drift.
+
+### 6b.2 New agent tools
+| Tool | Behaviour |
+|---|---|
+| `classify_soc(job_title, duties_text)` | Retrieve the nearest coding-index entries using **fuzzy matching plus embeddings**, then let the model choose. Returns the **top 3** SOC 2020 codes, each with a confidence and a reason. It must use the duties, not just the title |
+| `check_occupation_eligibility(soc_code, salary=None, hours=None)` | Eligible or not, which table, and the going rate. Compares the advertised salary with the going rate, pro-rated to 37.5 hours a week when hours are given. Unless the advert indicates otherwise, it assumes a **new applicant**, so transitional tables are reported as such rather than used as the main answer |
+
+### 6b.3 Verdict additions
+- `soc_candidates`: the top 3 codes, each with title, confidence and reason
+- `occupation_eligibility`: eligible / not eligible / unknown, the table, and the transitional caveat where relevant
+- `salary_vs_going_rate`: advertised salary, pro-rated figure, going rate, difference
+- A caveat that the check is **indicative only**, with a link to the official GOV.UK tables
+
+If SOC confidence is low, the verdict says so and gives **no** eligibility answer.
+
+### 6b.4 CASCOT rule
+**Never call or scrape CascotWeb (`cascotweb.warwick.ac.uk`) from the app or its tooling.** The owner uses it only by hand, to check eval labels.
+
+### 6b.5 SOC evals
+- `evals/soc_cases.jsonl`: **30+** made-up adverts (title + duties, optionally salary and hours), including vague titles such as "Project Manager", "Analyst" and "Consultant". Each case has our expected code(s) and an empty **`cascot_code`** field that the owner fills in by hand.
+- `evals/report.md` reports SOC **top-1 and top-3 agreement with CASCOT** (on cases where `cascot_code` is filled in), plus eligibility accuracy.
+
+### 6b.6 Open questions (owner decisions)
+1. **Embeddings provider.** The Anthropic API has no embeddings endpoint. Options:
+   - **(a) Voyage AI:** paid per token, needs `VOYAGE_API_KEY`. Index embeddings are computed once per snapshot and stored, so only the query is embedded per request.
+   - **(b) A small local model** (e.g. via `fastembed`): free and needs no key, but adds roughly 100–300 MB of memory at runtime, which matters on a small free-tier host.
+2. **General salary threshold.** Skilled Worker also has a general salary threshold (in Appendix Skilled Worker), separate from going rates. Comparing only to the going rate can say "meets the going rate" when the general threshold isn't met. Recommendation: include the general threshold as well, parsed the same way.
+3. **Shortage lists.** Some occupations are only eligible through the Temporary Shortage List or the Immigration Salary List, which live in separate appendices. Recommendation: flag "may depend on a shortage list" rather than parsing those appendices in 2b.
+
 ## 7. Milestones
 Stop after each milestone for review.
 
 1. **Data:** register ingest (dynamic URL), normalisation, DB schema, snapshot and diff, `search_register` with tests.
 2. **Agent:** Companies House client with caching, the tool definitions, the agent loop, the `Verdict` schema, and a CLI: `python -m sponsorlens check "<advert text>"`.
-3. **Evals:** the case set, the runner, and the baseline-vs-agent report.
+2b. **Role eligibility:** ingest the SOC coding index and Appendix Skilled Occupations with dated snapshots, add the `classify_soc` and `check_occupation_eligibility` tools, add the verdict fields and caveat, and create `evals/soc_cases.jsonl` (see §6b).
+3. **Evals:** the case sets (sponsor matching and SOC), the runner, and the baseline-vs-agent report including CASCOT agreement.
 4. **Web app:** paste box and URL box, verdict card with evidence, recent-changes page, disclaimers, rate limiting.
 5. **Deploy:** Dockerfile; deploy to Render, Fly.io or Cloud Run (recommend one, with reasons); managed Postgres; daily ingest schedule; README with a Mermaid architecture diagram, eval results and a screenshot.
 
