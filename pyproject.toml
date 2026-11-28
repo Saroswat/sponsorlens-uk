@@ -10,7 +10,9 @@ requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
     "anthropic>=2.14.0",
+    "fastembed>=0.9.1",
     "httpx>=0.29.0",
+    "numpy>=2.5.5",
     "openpyxl>=3.1.5",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",

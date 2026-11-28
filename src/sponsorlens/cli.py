@@ -238,3 +238,48 @@ def check(
         typer.echo(run.model_dump_json(indent=2))
     else:
         _print_verdict(run)
+
+
+@app.command("ingest-soc")
+def ingest_soc(
+    skip_embeddings: Annotated[bool, typer.Option(help="Don't compute embeddings.")] = False,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v")] = True,
+) -> None:
+    """Snapshot the ONS SOC coding index and Appendix Skilled Occupations; embed the index."""
+    from datetime import UTC, datetime
+
+    from sponsorlens.http import make_client
+    from sponsorlens.soc.embeddings import FastEmbedder, compute_index_embeddings
+    from sponsorlens.soc.ingest import ingest_appendix, ingest_coding_index
+    from sponsorlens.soc.sources import (
+        APPENDIX_SKILLED_OCCUPATIONS_URL,
+        APPENDIX_SKILLED_WORKER_URL,
+        ONS_HOST,
+        discover_coding_index,
+        download,
+    )
+
+    settings, session_factory = _setup(verbose)
+    now = datetime.now(UTC)
+    with make_client() as client:
+        found = discover_coding_index(client)
+        path, sha = download(
+            client, found.url, settings.raw_dir, "soc_coding_index", ".xlsx", {ONS_HOST}
+        )
+        with session_factory() as session:
+            r1 = ingest_coding_index(session, path, source_url=found.url, retrieved_at=now, sha256=sha)
+        typer.echo(r1.model_dump_json())
+
+        aso = client.get(APPENDIX_SKILLED_OCCUPATIONS_URL)
+        aso.raise_for_status()
+        asw = client.get(APPENDIX_SKILLED_WORKER_URL)
+        asw.raise_for_status()
+        with session_factory() as session:
+            r2 = ingest_appendix(session, aso.json(), asw.json(), retrieved_at=now)
+        typer.echo(r2.model_dump_json())
+
+    if not skip_embeddings:
+        embedder = FastEmbedder(cache_dir=settings.data_dir / "models")
+        with session_factory() as session:
+            n = compute_index_embeddings(session, embedder)
+        typer.echo(f"embedded {n} index entries")

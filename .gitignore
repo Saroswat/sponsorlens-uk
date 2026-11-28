@@ -5,6 +5,7 @@
 
 # Data
 data/raw/
+data/models/
 *.db
 *.sqlite
 *.sqlite3
