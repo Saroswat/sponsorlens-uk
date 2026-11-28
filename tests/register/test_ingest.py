@@ -54,21 +54,29 @@ def day2_csv(sample_csv, tmp_path) -> Path:
         if row[0] == "Tesco Personal Finance plc" and row[4] == "Skilled Worker":
             row = [*row[:3], "Worker (B rating)", row[4]]
         out.append(row)
-    out.append(["Newco Widgets Ltd", "Leeds", "West Yorkshire", "Worker (A rating)", "Skilled Worker"])
+    out.append(
+        ["Newco Widgets Ltd", "Leeds", "West Yorkshire", "Worker (A rating)", "Skilled Worker"]
+    )
     return write_rows(tmp_path / "day2.csv", header, out)
 
 
 def ingest(session_factory, path: Path, day: date):
     with session_factory() as session:
         return ingest_file(
-            session, path, source_url=f"https://example/{day}.csv", register_date=day, fetched_at=FETCHED
+            session,
+            path,
+            source_url=f"https://example/{day}.csv",
+            register_date=day,
+            fetched_at=FETCHED,
         )
 
 
 def active_names(session_factory) -> set[str]:
     with session_factory() as s:
         return set(
-            s.scalars(select(Licence.organisation_name).where(Licence.removed_snapshot_id.is_(None)))
+            s.scalars(
+                select(Licence.organisation_name).where(Licence.removed_snapshot_id.is_(None))
+            )
         )
 
 
@@ -170,7 +178,9 @@ def test_licence_returns_with_new_file(session_factory, sample_csv, day2_csv, tm
     assert result.status == "ingested"
     assert "Deloitte LLP" in active_names(session_factory)
     with session_factory() as s:
-        deloitte = s.scalars(select(Licence).where(Licence.organisation_name == "Deloitte LLP")).all()
+        deloitte = s.scalars(
+            select(Licence).where(Licence.organisation_name == "Deloitte LLP")
+        ).all()
         assert len(deloitte) == 4  # 2 removed rows kept as history + 2 new active rows
 
 

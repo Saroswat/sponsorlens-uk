@@ -1,1 +1,1 @@
-﻿"""Register of licensed sponsors: discovery, parsing and ingest."""
+"""Register of licensed sponsors: discovery, parsing and ingest."""

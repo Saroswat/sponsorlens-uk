@@ -31,7 +31,10 @@ class SnapshotChanges(BaseModel):
 
 def _licences(session: Session, condition, limit: int) -> list[LicenceOut]:  # type: ignore[no-untyped-def]
     rows = session.scalars(
-        select(Licence).where(condition).order_by(Licence.organisation_name, Licence.town).limit(limit)
+        select(Licence)
+        .where(condition)
+        .order_by(Licence.organisation_name, Licence.town)
+        .limit(limit)
     )
     return [
         LicenceOut(
@@ -45,7 +48,9 @@ def _licences(session: Session, condition, limit: int) -> list[LicenceOut]:  # t
     ]
 
 
-def recent_changes(session: Session, snapshots: int = 7, per_snapshot: int = 500) -> list[SnapshotChanges]:
+def recent_changes(
+    session: Session, snapshots: int = 7, per_snapshot: int = 500
+) -> list[SnapshotChanges]:
     """Newest first. The baseline snapshot is listed without its (non-)changes."""
     snaps = session.scalars(select(Snapshot).order_by(Snapshot.id.desc()).limit(snapshots)).all()
     out = []

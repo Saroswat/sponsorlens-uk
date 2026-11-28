@@ -81,7 +81,7 @@ def normalise_town(town: str | None) -> str:
 
 
 def split_trading_name(name: str) -> tuple[str, str | None]:
-    """Split 'Legal Ltd T/A Trading Name' into (legal, trading). Returns (name, None) if no split."""
+    """Split 'Legal Ltd T/A Trading Name' into (legal, trading); (name, None) if no split."""
     cleaned = clean_text(name)
     parts = _TRADING_AS.split(cleaned, maxsplit=1)
     if len(parts) == 2 and parts[0].strip() and parts[1].strip():

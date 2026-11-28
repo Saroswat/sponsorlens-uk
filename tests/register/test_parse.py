@@ -20,7 +20,13 @@ def write_csv(path: Path, header: list[str], rows: list[list[str]], bom: bool = 
 
 
 def test_expected_headers_match_real_register():
-    assert EXPECTED_HEADERS == ("Organisation Name", "Town/City", "County", "Type & Rating", "Route")
+    assert EXPECTED_HEADERS == (
+        "Organisation Name",
+        "Town/City",
+        "County",
+        "Type & Rating",
+        "Route",
+    )
 
 
 def test_parses_sample(sample_csv):
@@ -57,13 +63,22 @@ def test_route_and_rating_are_cleaned(sample_csv):
 
 def test_bom_and_header_whitespace_tolerated(tmp_path):
     header = [" Organisation Name", "Town/City ", "County", "Type & Rating", "Route"]
-    path = write_csv(tmp_path / "r.csv", header, [["Acme Ltd", "Leeds", "", "Worker (A rating)", "Skilled Worker"]], bom=True)
+    path = write_csv(
+        tmp_path / "r.csv",
+        header,
+        [["Acme Ltd", "Leeds", "", "Worker (A rating)", "Skilled Worker"]],
+        bom=True,
+    )
     assert len(parse_register(path).rows) == 1
 
 
 def test_header_order_does_not_matter(tmp_path):
     header = ["Route", "Organisation Name", "County", "Town/City", "Type & Rating"]
-    path = write_csv(tmp_path / "r.csv", header, [["Skilled Worker", "Acme Ltd", "", "Leeds", "Worker (A rating)"]])
+    path = write_csv(
+        tmp_path / "r.csv",
+        header,
+        [["Skilled Worker", "Acme Ltd", "", "Leeds", "Worker (A rating)"]],
+    )
     row = parse_register(path).rows[0]
     assert (row.organisation_name, row.town, row.route) == ("Acme Ltd", "Leeds", "Skilled Worker")
 
@@ -85,7 +100,9 @@ def test_header_drift_fails_loudly(tmp_path, header):
 
 def test_html_instead_of_csv_fails_loudly(tmp_path):
     path = tmp_path / "r.csv"
-    path.write_text("<!DOCTYPE html><html><body>Service unavailable</body></html>", encoding="utf-8")
+    path.write_text(
+        "<!DOCTYPE html><html><body>Service unavailable</body></html>", encoding="utf-8"
+    )
     with pytest.raises(RegisterSchemaError):
         parse_register(path)
 
@@ -116,7 +133,11 @@ def test_licence_key_ignores_case_and_whitespace(tmp_path):
         ("Temporary Worker (B rating)", "Temporary Worker", "B"),
         ("Worker (A (Premium))", "Worker", "A (Premium)"),
         ("Temporary Worker (A (SME+))", "Temporary Worker", "A (SME+)"),
-        ("Worker (UK Expansion Worker: Provisional )", "Worker", "UK Expansion Worker: Provisional"),
+        (
+            "Worker (UK Expansion Worker: Provisional )",
+            "Worker",
+            "UK Expansion Worker: Provisional",
+        ),
         ("Something new", None, "Something new"),
     ],
 )

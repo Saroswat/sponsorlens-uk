@@ -74,9 +74,13 @@ def parse_type_rating(value: str) -> tuple[str | None, str]:
     return worker_type, rating
 
 
-def licence_key(organisation_name: str, town: str, county: str, type_rating: str, route: str) -> str:
+def licence_key(
+    organisation_name: str, town: str, county: str, type_rating: str, route: str
+) -> str:
     """Stable identity for a licence row, insensitive to case and whitespace."""
-    parts = (clean_text(p).casefold() for p in (organisation_name, town, county, type_rating, route))
+    parts = (
+        clean_text(p).casefold() for p in (organisation_name, town, county, type_rating, route)
+    )
     return hashlib.sha1("\x1f".join(parts).encode("utf-8")).hexdigest()
 
 
@@ -118,7 +122,9 @@ def parse_register(path: Path) -> ParseResult:
                     result.skipped_count += 1
                     continue
                 type_rating = clean_type_rating(values["type_rating"])
-                key = licence_key(org, values["town"], values["county"], type_rating, values["route"])
+                key = licence_key(
+                    org, values["town"], values["county"], type_rating, values["route"]
+                )
                 if key in seen:
                     result.duplicate_count += 1
                     continue

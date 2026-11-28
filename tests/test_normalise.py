@@ -26,7 +26,10 @@ from sponsorlens.normalise import normalise_name, normalise_town, split_trading_
         # UK in the middle is meaningful and kept
         ("Amazon UK Services Ltd", "amazon uk services"),
         # & / and, punctuation, quotes, brackets
-        ("Tescon Business & Process Consultancy Limited", "tescon business and process consultancy"),
+        (
+            "Tescon Business & Process Consultancy Limited",
+            "tescon business and process consultancy",
+        ),
         ("Tescon Business and Process Consultancy Ltd", "tescon business and process consultancy"),
         ('"K" Line Energy Shipping (UK) Limited', "k line energy shipping"),
         ("O S & Ali Services(London) Limited", "o s and ali services london"),
@@ -54,9 +57,21 @@ def test_normalise_name_is_idempotent():
 @pytest.mark.parametrize(
     ("raw", "legal", "trading"),
     [
-        ("CASA BAMBOO LTD T/a Pho Le Vietnamese Restaurant", "CASA BAMBOO LTD", "Pho Le Vietnamese Restaurant"),
-        ("HH KITCHENS LTD Trading as Caprinos Pizza Heywood", "HH KITCHENS LTD", "Caprinos Pizza Heywood"),
-        (" Hilton Pharmacy Ltd T/A Hilton Pharmacy & Opticians ", "Hilton Pharmacy Ltd", "Hilton Pharmacy & Opticians"),
+        (
+            "CASA BAMBOO LTD T/a Pho Le Vietnamese Restaurant",
+            "CASA BAMBOO LTD",
+            "Pho Le Vietnamese Restaurant",
+        ),
+        (
+            "HH KITCHENS LTD Trading as Caprinos Pizza Heywood",
+            "HH KITCHENS LTD",
+            "Caprinos Pizza Heywood",
+        ),
+        (
+            " Hilton Pharmacy Ltd T/A Hilton Pharmacy & Opticians ",
+            "Hilton Pharmacy Ltd",
+            "Hilton Pharmacy & Opticians",
+        ),
         ("Acme Ltd t/a  Widgets", "Acme Ltd", "Widgets"),
         ("Acme Ltd T.A. Widgets", "Acme Ltd", "Widgets"),
         ("Tesco Stores Limited", "Tesco Stores Limited", None),

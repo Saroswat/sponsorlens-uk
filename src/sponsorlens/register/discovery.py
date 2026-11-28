@@ -68,7 +68,10 @@ def _from_content_api(client: httpx.Client) -> RegisterFile | None:
         a
         for a in attachments
         if isinstance(a, dict)
-        and ("csv" in str(a.get("content_type", "")).lower() or str(a.get("url", "")).lower().endswith(".csv"))
+        and (
+            "csv" in str(a.get("content_type", "")).lower()
+            or str(a.get("url", "")).lower().endswith(".csv")
+        )
     ]
     # Prefer the worker register if more than one CSV is ever attached.
     candidates.sort(key=lambda a: "worker" not in str(a.get("title", "")).lower())
@@ -81,7 +84,7 @@ def _from_content_api(client: httpx.Client) -> RegisterFile | None:
         if register_date is None:
             try:
                 register_date = datetime.fromisoformat(data["public_updated_at"]).date()
-            except (KeyError, TypeError, ValueError):
+            except KeyError, TypeError, ValueError:
                 register_date = None
         return RegisterFile(
             url=url, register_date=register_date, source="content_api", title=att.get("title")
