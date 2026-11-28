@@ -40,7 +40,8 @@ class Snapshot(Base):
     register_date: Mapped[date] = mapped_column(Date, index=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     source_url: Mapped[str] = mapped_column(String(1000))
-    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    # Not unique: the register could revert to an earlier day's exact file.
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
     row_count: Mapped[int] = mapped_column(Integer)  # raw CSV data rows
     licence_count: Mapped[int] = mapped_column(Integer)  # distinct licences after de-duplication
     added_count: Mapped[int] = mapped_column(Integer)

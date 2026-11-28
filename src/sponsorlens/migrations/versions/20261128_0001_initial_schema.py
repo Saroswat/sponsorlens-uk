@@ -32,12 +32,12 @@ def upgrade() -> None:
         sa.Column("removed_count", sa.Integer(), nullable=False),
         sa.Column("is_baseline", sa.Boolean(), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_snapshots")),
-        sa.UniqueConstraint("sha256", name=op.f("uq_snapshots_sha256")),
     )
     with op.batch_alter_table("snapshots", schema=None) as batch_op:
         batch_op.create_index(
             batch_op.f("ix_snapshots_register_date"), ["register_date"], unique=False
         )
+        batch_op.create_index(batch_op.f("ix_snapshots_sha256"), ["sha256"], unique=False)
 
     op.create_table(
         "licences",
@@ -103,6 +103,7 @@ def downgrade() -> None:
 
     op.drop_table("licences")
     with op.batch_alter_table("snapshots", schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f("ix_snapshots_sha256"))
         batch_op.drop_index(batch_op.f("ix_snapshots_register_date"))
 
     op.drop_table("snapshots")
