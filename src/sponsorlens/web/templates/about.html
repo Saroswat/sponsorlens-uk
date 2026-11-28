@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}About - SponsorLens UK{% endblock %}
+{% block content %}
+<h1>About SponsorLens UK</h1>
+<section class="prose">
+  <h2>What it does</h2>
+  <p>SponsorLens reads a UK job advert, works out who the hiring employer is, and looks for them on the Home Office <a href="{{ REGISTER_URL }}">register of licensed sponsors (workers)</a>, which is updated every working day. An AI agent searches the register, uses Companies House to connect brand names, trading names and former company names, and explains its answer with the evidence it found and a confidence score.</p>
+  <p>It also gives an <em>indicative</em> check of the role: the likely SOC 2020 occupation code, whether that occupation appears in the Immigration Rules tables of eligible occupations, and how the advertised salary compares with the going rate.</p>
+
+  <h2>What it can't tell you</h2>
+  <ul>
+    <li>Holding a sponsor licence does not mean an employer will sponsor a particular job, or you.</li>
+    <li>The role check is indicative. It assumes a new applicant on the standard salary rules and doesn't assess every option (for example PhD, new entrant or shortage list rules).</li>
+    <li>This is not legal or immigration advice. Check the official GOV.UK guidance or speak to a qualified adviser.</li>
+  </ul>
+
+  <h2>Privacy</h2>
+  <p>We don't store the adverts you check, and we don't ask for your name or email. We keep only anonymous statistics such as the verdict, confidence and how long a check took. Adverts are sent to Anthropic's Claude API to be analysed.</p>
+
+  <h2>Data sources</h2>
+  <ul>
+    <li>Home Office, Register of licensed sponsors: workers</li>
+    <li>Home Office, Immigration Rules Appendix Skilled Occupations and Appendix Skilled Worker</li>
+    <li>Office for National Statistics, SOC 2020 Volume 2: the coding index</li>
+    <li>Companies House public data</li>
+  </ul>
+  <p>Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+
+  <h2>Fair use</h2>
+  <p>To keep the service free, each visitor can run a few checks a minute and a limited number per day.</p>
+</section>
+{% endblock %}

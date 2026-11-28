@@ -1,0 +1,74 @@
+{% set label, tone = VERDICT_LABELS[v.verdict.value] %}
+<article class="card verdict tone-{{ tone }}">
+  <header class="verdict-head">
+    <p class="badge tone-{{ tone }}">{{ label }}</p>
+    <div class="confidence" aria-label="Confidence {{ (v.confidence * 100) | round | int }} percent">
+      <span>Confidence {{ (v.confidence * 100) | round | int }}%</span>
+      <meter min="0" max="1" low="0.5" high="0.8" optimum="1" value="{{ v.confidence }}"></meter>
+    </div>
+  </header>
+
+  <p class="reason">{{ v.reason }}</p>
+
+  <dl class="facts">
+    <div><dt>Employer</dt><dd>{{ v.advert.employer_name or 'Not identified' }}{% if v.advert.employer_is_recruiter %} <span class="hint">(advert posted by {{ v.advert.recruiter_name or 'a recruiter' }})</span>{% endif %}</dd></div>
+    <div><dt>Role</dt><dd>{{ v.advert.role_title or '-' }}</dd></div>
+    <div><dt>Location</dt><dd>{{ v.advert.location or '-' }}</dd></div>
+    <div><dt>Sponsorship in the advert</dt><dd>{{ {'offers': 'Offers sponsorship', 'excludes': 'Says no sponsorship', 'not_mentioned': 'Not mentioned', 'unclear': 'Unclear'}[v.advert.sponsorship_statement] }}</dd></div>
+  </dl>
+
+  {% if v.matched_sponsors %}
+  <h2>On the register</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th scope="col">Organisation</th><th scope="col">Town / county</th><th scope="col">Routes</th><th scope="col">Type &amp; rating</th><th scope="col">Match</th></tr></thead>
+    <tbody>
+    {% for s in v.matched_sponsors %}
+      <tr>
+        <td>{{ s.organisation_name }}</td>
+        <td>{{ s.town }}{% if s.county %}, {{ s.county }}{% endif %}</td>
+        <td>{{ s.routes | join(', ') }}</td>
+        <td>{{ s.type_ratings | join(', ') }}</td>
+        <td>{{ s.match_score | round | int }}/100</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  {% if v.companies_house %}
+  <h2>Companies House</h2>
+  <ul class="evidence">
+    {% for c in v.companies_house %}
+    <li><strong>{{ c.company_name }}</strong> ({{ c.company_number }}{% if c.company_status %}, {{ c.company_status }}{% endif %}{% if c.locality %}, {{ c.locality }}{% endif %}){% if c.previous_names %} &mdash; previously {{ c.previous_names | join(', ') }}{% endif %}. {{ c.how_used }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if v.soc_candidates %}
+  <h2>The role <span class="hint">(indicative)</span></h2>
+  <ul class="evidence">
+    {% for p in v.soc_candidates %}
+    <li><strong>SOC {{ p.soc_code }}</strong> {{ p.title }} &mdash; {{ (p.confidence * 100) | round | int }}%. {{ p.reason }}</li>
+    {% endfor %}
+  </ul>
+  {% if v.occupation_eligibility %}
+    {% set e = v.occupation_eligibility %}{% set s = e.salary %}
+    <p><strong>{{ {'eligible': 'Listed as eligible for Skilled Worker sponsorship', 'eligible_pay_scale': 'Eligible; the going rate depends on the national pay scale', 'transitional_only': 'Only listed for people already sponsored before 22 July 2025', 'not_eligible': 'Listed as not eligible', 'not_listed': 'Not listed in the eligible occupations'}[e.status] }}</strong>{% if e.tables %} (Appendix Skilled Occupations table {{ e.tables | join(', ') }}){% endif %}.</p>
+    {% if s.going_rate %}
+    <p>Going rate &pound;{{ "{:,}".format(s.going_rate) }} a year for 37.5 hours{% if s.hours and s.going_rate_pro_rated %} (&pound;{{ "{:,.0f}".format(s.going_rate_pro_rated) }} for {{ s.hours | round(1) }} hours){% endif %}; general threshold &pound;{{ "{:,}".format(s.general_threshold) }}.
+    {% if s.meets_both is not none %}Advertised &pound;{{ "{:,.0f}".format(s.advertised_salary) }}: {% if s.meets_both %}<strong>meets both</strong>{% else %}<strong>&pound;{{ "{:,.0f}".format(s.shortfall) }} short</strong>{% endif %}.{% endif %}</p>
+    {% endif %}
+    {% if e.going_rate_text %}<p class="hint">{{ e.going_rate_text }}</p>{% endif %}
+  {% elif v.soc_low_confidence %}
+    <p>We couldn't classify this role confidently, so we haven't given a role-eligibility answer.</p>
+  {% endif %}
+  {% endif %}
+
+  <h2>Please note</h2>
+  <ul class="caveats">
+    {% for c in v.caveats %}<li>{{ c }}</li>{% endfor %}
+  </ul>
+  <p class="meta">{% if v.register_date %}Checked against the register of {{ v.register_date.strftime('%d %B %Y') }}. {% endif %}<a href="{{ REGISTER_URL }}">Official register on GOV.UK</a></p>
+</article>

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Does this employer hold a UK sponsor licence?</h1>
+  <p>Paste a UK job advert, or its web address. We look the employer up on the Home Office register of licensed sponsors, show you the evidence, and give an indicative check of whether the role itself could be sponsored.</p>
+  {% if not agent_available %}
+  <p class="notice" role="note"><strong>Basic mode.</strong> The AI checker isn't switched on here, so results come from a simple name match against the register. It can't read web links, look up Companies House, or assess the role.</p>
+  {% endif %}
+</section>
+
+<form class="check-form" method="post" action="/check"
+      hx-post="/check" hx-target="#result" hx-swap="innerHTML"
+      hx-indicator="#working" hx-disabled-elt="find button">
+  <label for="advert">Advert text</label>
+  <textarea id="advert" name="advert" rows="10" maxlength="{{ max_chars }}"
+            placeholder="Paste the full advert, including the employer, location, salary and duties.">{{ advert or '' }}</textarea>
+
+  <label for="url">Or the advert's web address <span class="hint">(optional)</span></label>
+  <input id="url" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" value="{{ url or '' }}">
+
+  <div class="actions">
+    <button type="submit">Check this advert</button>
+    <span id="working" class="htmx-indicator" role="status">Checking the register&hellip; this can take up to a minute.</span>
+  </div>
+</form>
+
+<section id="result" class="result" aria-live="polite">
+  {% if result_template %}{% include result_template %}{% endif %}
+</section>
+{% endblock %}

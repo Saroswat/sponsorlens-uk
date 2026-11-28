@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SponsorLens UK{% endblock %}</title>
+  <meta name="description" content="Check whether a UK job advert's employer holds a UK sponsor licence.">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "[2345]..", "swap": true}]}'>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">SponsorLens <span>UK</span></a>
+      <nav aria-label="Main">
+        <a href="/">Check an advert</a>
+        <a href="/changes">Recent changes</a>
+        <a href="/about">About</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><strong>Not legal or immigration advice.</strong> Holding a sponsor licence does not mean an employer is sponsoring a particular role. Always check the <a href="{{ REGISTER_URL }}">official register on GOV.UK</a>.</p>
+      <p>{% if register_date %}Register data from {{ register_date.strftime('%d %B %Y') }}{% if licence_count %} ({{ "{:,}".format(licence_count) }} licences){% endif %}. {% endif %}Contains public sector information licensed under the Open Government Licence v3.0. We don't store the adverts you check.</p>
+    </div>
+  </footer>
+</body>
+</html>

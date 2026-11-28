@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Recent changes - SponsorLens UK{% endblock %}
+{% block content %}
+<h1>Recent changes to the register</h1>
+<p>Licences added to and removed from the Home Office register of licensed sponsors, by register date. A change of rating shows as one removal and one addition.</p>
+{% if not snapshots %}
+  <p>No register data has been loaded yet.</p>
+{% endif %}
+{% for s in snapshots %}
+<section class="card">
+  <h2>{{ s.register_date.strftime('%d %B %Y') }}</h2>
+  {% if s.is_baseline %}
+    <p>First snapshot we loaded ({{ "{:,}".format(s.licence_count) }} licences), so there are no earlier changes to show.</p>
+  {% else %}
+    <p>{{ "{:,}".format(s.licence_count) }} licences: <strong>{{ s.added_count }}</strong> added, <strong>{{ s.removed_count }}</strong> removed.{% if s.truncated %} Showing the first 200 of each.{% endif %}</p>
+    {% for heading, items in [('Added', s.added), ('Removed', s.removed)] %}
+      {% if items %}
+      <h3>{{ heading }}</h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Organisation</th><th scope="col">Town</th><th scope="col">Route</th><th scope="col">Type &amp; rating</th></tr></thead>
+        <tbody>{% for l in items %}<tr><td>{{ l.organisation_name }}</td><td>{{ l.town }}{% if l.county %}, {{ l.county }}{% endif %}</td><td>{{ l.route }}</td><td>{{ l.type_rating }}</td></tr>{% endfor %}</tbody>
+      </table>
+      </div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

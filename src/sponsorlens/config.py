@@ -20,6 +20,15 @@ class Settings(BaseSettings):
     # low | medium | high | xhigh | max. Medium suits multi-step tool use on Sonnet 5.5.
     anthropic_effort: str = "medium"
     agent_max_steps: int = 8
+
+    # Public web app
+    rate_limit_per_minute: int = 3
+    rate_limit_per_day: int = 20
+    global_checks_per_day: int = 300  # caps API spend across all visitors
+    max_concurrent_checks: int = 4
+    max_advert_chars: int = 20_000
+    # Only enable behind a reverse proxy you control (e.g. the host's load balancer).
+    trust_proxy_headers: bool = False
     companies_house_api_key: SecretStr | None = None
 
     @property

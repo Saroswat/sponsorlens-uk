@@ -1,0 +1,17 @@
+{% set label, tone = VERDICT_LABELS[basic.verdict] %}
+<article class="card verdict tone-{{ tone }}">
+  <p class="notice" role="note"><strong>Basic name match, not the AI check.</strong> This result comes from matching the employer name we found in the advert against the register. It doesn't read context, look up Companies House or assess the role.</p>
+  <header class="verdict-head">
+    <p class="badge tone-{{ tone }}">{{ label }}</p>
+  </header>
+  <dl class="facts">
+    <div><dt>Employer found in the advert</dt><dd>{{ basic.employer or 'Not identified' }}</dd></div>
+  </dl>
+  {% if basic.sponsors %}
+  <h2>On the register</h2>
+  <ul class="evidence">{% for s in basic.sponsors %}<li>{{ s }}</li>{% endfor %}</ul>
+  {% endif %}
+  <h2>Please note</h2>
+  <ul class="caveats">{% for c in STANDARD_CAVEATS %}<li>{{ c }}</li>{% endfor %}</ul>
+  <p class="meta"><a href="{{ REGISTER_URL }}">Official register on GOV.UK</a></p>
+</article>
