@@ -68,7 +68,9 @@ def _search_register(ctx: ToolContext, inp: SearchRegisterInput) -> dict[str, An
 
 
 def _ch_search(ctx: ToolContext, inp: CompaniesHouseSearchInput) -> dict[str, Any]:
-    return ctx.companies_house.search(inp.query).model_dump(mode="json")
+    result = ctx.companies_house.search(inp.query)
+    ctx.seen_company_numbers.update(item.company_number for item in result.items)
+    return result.model_dump(mode="json")
 
 
 def _ch_profile(ctx: ToolContext, inp: CompaniesHouseProfileInput) -> dict[str, Any]:

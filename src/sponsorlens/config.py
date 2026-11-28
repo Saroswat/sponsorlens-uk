@@ -17,6 +17,9 @@ class Settings(BaseSettings):
 
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-sonnet-5-5"
+    # low | medium | high | xhigh | max. Medium suits multi-step tool use on Sonnet 5.5.
+    anthropic_effort: str = "medium"
+    agent_max_steps: int = 8
     companies_house_api_key: SecretStr | None = None
 
     @property
