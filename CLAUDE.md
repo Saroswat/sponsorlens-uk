@@ -4,7 +4,7 @@
 A public web tool. A user pastes a UK job advert (text or a URL), and an AI agent decides whether the hiring employer holds a UK sponsor licence (Home Office *Register of licensed sponsors: workers*). It returns a validated verdict with evidence, a confidence score and caveats. The full spec is in `SPEC.md`, and decisions are logged in `SPEC.md` § Decisions.
 
 ## Stack
-- Python 3.12, managed with **uv**
+- Python 3.14, managed with **uv** (uses the system python.org interpreter: `python-preference = "system"`)
 - FastAPI + Jinja2 + HTMX (no login)
 - SQLAlchemy 2.x + Alembic; SQLite locally, Postgres in production
 - rapidfuzz for fuzzy matching
@@ -14,7 +14,7 @@ A public web tool. A user pastes a UK job advert (text or a URL), and an AI agen
 
 ## How to run / test
 ```powershell
-uv sync                                   # install deps (creates .venv with Python 3.12)
+uv sync                                   # install deps (creates .venv with Python 3.14)
 uv run pytest                             # unit tests (no network, no API credits)
 uv run alembic upgrade head               # apply DB migrations
 uv run python -m sponsorlens ingest       # download today's register, snapshot + diff

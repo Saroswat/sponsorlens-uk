@@ -1,0 +1,48 @@
+[project]
+name = "sponsorlens"
+version = "0.1.0"
+description = "Check whether a UK job advert's employer holds a sponsor licence."
+readme = "README.md"
+authors = [
+    { name = "Saroswat Roy", email = "89775890+Saroswat@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "rapidfuzz>=3.14.6",
+    "sqlalchemy>=2.1.9",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+sponsorlens = "sponsorlens.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+# Prefer an installed (signed) interpreter: on the dev machine Smart App Control
+# blocks DLLs in uv's unsigned managed builds. CI and Docker use system Pythons too.
+python-preference = "system"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

@@ -45,7 +45,7 @@ Verify each source against its real behaviour before relying on it.
 
 ## 4. Architecture
 
-- **Language/runtime:** Python 3.12.
+- **Language/runtime:** Python 3.14 (originally 3.12; see Decisions #3).
 - **Web:** FastAPI with Jinja2 templates and HTMX. No SPA framework.
 - **Database:** Postgres in production (Neon or similar), SQLite locally, via SQLAlchemy 2.x and Alembic migrations.
 - **Matching:** `rapidfuzz` plus name normalisation (strip Ltd / Limited / PLC / (UK) / LLP and similar suffixes; normalise punctuation, case, whitespace, "&" ↔ "and", etc.) for candidate retrieval.
@@ -116,5 +116,14 @@ Stop after each milestone for review.
 
 | # | Date | Decision | Rationale |
 |---|---|---|---|
-| 1 | 2026-11-28 | Manage the project with `uv` (`pyproject.toml` + `uv.lock`), pinned to Python 3.12 via `.python-version` | Cross-platform, fast, and uv installs 3.12 itself, so the machine's system Python (3.14) doesn't matter |
+| 1 | 2026-11-28 | Manage the project with `uv` (`pyproject.toml` + `uv.lock`), Python pinned via `.python-version` | Cross-platform and fast |
 | 2 | 2026-11-28 | Package layout: `src/sponsorlens/` | Keeps imports honest in tests; standard for uv projects |
+| 3 | 2026-11-28 | **Python 3.14** instead of 3.12 (owner's choice). `[tool.uv] python-preference = "system"` uses the signed python.org interpreter locally; CI and Docker will use 3.14 images | Smart App Control on the dev machine blocked DLLs in uv's unsigned managed Python. The owner has since turned SAC off, but kept 3.14 |
+| 4 | 2026-11-28 | Register CSV located via the GOV.UK Content API (`details.attachments[]` with `content_type: text/csv`), with HTML fallback that accepts only absolute `assets.publishing.service.gov.uk` `.csv` links (skips the relative `/csv-preview/` link). Downloads are restricted to that host | Verified against the live API and page on 2026-11-28 |
+| 5 | 2026-11-28 | Expected CSV headers are exactly `Organisation Name`, `Town/City`, `County`, `Type & Rating`, `Route`. Any missing or extra header aborts ingest | Verified on the 2026-11-27 register (142,604 rows) |
+| 6 | 2026-11-28 | Names containing `T/A`, `T/a` or `Trading as` (≈9,200 rows) are split into a legal name and a trading name; both are indexed for search | Adverts often use the trading name |
+| 7 | 2026-11-28 | A **licence** = organisation + town + county + type & rating + route (case- and whitespace-insensitive). Exact duplicate rows (≈390) are collapsed | The register has no ID column; this is the finest grain it offers |
+| 8 | 2026-11-28 | Store licences once, with `first_seen_snapshot_id` / `removed_snapshot_id`, instead of copying all ~142k rows per daily snapshot. The diff is the rows added/removed by a snapshot. A rating change shows as one removal plus one addition | A full daily copy would outgrow a free Postgres tier (≈0.5 GB) in months |
+| 9 | 2026-11-28 | Keep the last 14 raw CSVs in `data/raw/` (`RAW_KEEP`); the DB holds the history | ≈11 MB per file |
+| 10 | 2026-11-28 | Alembic migrations live inside the package (`src/sponsorlens/migrations`) and run automatically before each ingest | Works the same locally, in Docker and in scheduled jobs |
+| 11 | 2026-11-28 | `search_register` groups rows by organisation name (with all its locations and routes) and scores with rapidfuzz `WRatio` on normalised legal and trading names, plus a bonus when the advert's town matches a location. Index is built in memory per snapshot | Full scan of ≈130k names takes ≈0.2 s natively; no DB-specific fuzzy extension needed |
