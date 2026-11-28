@@ -1,9 +1,14 @@
 """Fuzzy candidate retrieval over the active register (the `search_register` agent tool).
 
 Rows are grouped by organisation name. Each group exposes its legal name and, where the
-register gives one, its trading name ("X Ltd T/A Y") as search aliases. Scoring is rapidfuzz
-WRatio on normalised names, with a small bonus when the advert's town matches one of the
-group's locations. See SPEC.md Decisions #11.
+register gives one, its trading name ("X Ltd T/A Y") as search aliases.
+
+Two stages (see SPEC.md Decisions #11):
+1. Retrieval: rapidfuzz token_set / token_sort over all aliases (C++).
+2. Rescoring with `name_score`, which rewards covering the query's words and penalises extra
+   words. Plain WRatio was rejected: its partial matching scores 90 for short names that
+   merely occur inside the query ("co" in "tesco", "ery" in "bakery").
+A small bonus is added when the advert's town matches one of the group's locations.
 """
 
 from dataclasses import dataclass, field
@@ -21,7 +26,52 @@ from sponsorlens.normalise import normalise_name, normalise_town, split_trading_
 from sponsorlens.register.ingest import latest_snapshot
 
 TOWN_BONUS = 5.0
+TOWN_BONUS_MIN_NAME_SCORE = 80.0  # a matching town never promotes a weak name match
 SCORE_CUTOFF = 50.0
+RETRIEVE_PER_SCORER = 150
+FUZZY_WORD_MIN = 85  # two words "match" if ratio >= this (typos, plurals)
+EXTRA_WORD_PENALTY = 5.0
+FUZZY_WORD_PENALTY = 7.0
+
+
+def _word_matches(word: str, others: list[str]) -> Literal["exact", "fuzzy", None]:
+    if word in others:
+        return "exact"
+    if len(word) > 2 and any(len(o) > 2 and fuzz.ratio(word, o) >= FUZZY_WORD_MIN for o in others):
+        return "fuzzy"
+    return None
+
+
+def _coverage_score(short: list[str], long: list[str], ceiling: float) -> float | None:
+    """Score when every word of `short` appears (exactly or fuzzily) in `long`."""
+    fuzzy = 0
+    for word in short:
+        m = _word_matches(word, long)
+        if m is None:
+            return None
+        fuzzy += m == "fuzzy"
+    extra = max(len(long) - len(short), 0)
+    return ceiling - EXTRA_WORD_PENALTY * min(extra, 4) - FUZZY_WORD_PENALTY * fuzzy
+
+
+def name_score(query: str, alias: str) -> float:
+    """Similarity of two *normalised* names, 0-100.
+
+    100 for identical; 95 when the words match in another order; minus 5 per extra word in the
+    register name and 7 per typo-level word. A register name found only *inside* the query
+    (query has the extra words) is capped lower, at 85. Falls back to whole-string similarity.
+    """
+    if query == alias:
+        return 100.0
+    q, a = query.split(), alias.split()
+    best = max(fuzz.ratio(query, alias), fuzz.token_sort_ratio(query, alias))
+    forward = _coverage_score(q, a, ceiling=95.0)  # query words all in the register name
+    if forward is not None:
+        best = max(best, forward)
+    backward = _coverage_score(a, q, ceiling=85.0)  # register name words all in the query
+    if backward is not None:
+        best = max(best, backward)
+    return float(best)
 
 
 class Location(BaseModel):
@@ -33,7 +83,9 @@ class RegisterCandidate(BaseModel):
     organisation_name: str
     legal_name: str
     trading_name: str | None
-    score: float  # 0-100, name score plus town bonus, capped at 100
+    # 0-100: name score plus town bonus, capped at 100.
+    # Scale: >=90 strong, 80-89 plausible, <80 weak.
+    score: float
     name_score: float  # 0-100, name similarity only
     matched_on: Literal["legal_name", "trading_name"]
     town_match: bool | None  # None when no town was given
@@ -195,42 +247,50 @@ def search_register(
 
     # best (name_score, closeness, alias position) per group
     best: dict[int, tuple[float, float, int]] = {}
-    fetch = max(limit * 5, 50)
+    fetch = max(limit * 5, RETRIEVE_PER_SCORER)
     for q in queries:
-        hits = [(pos, 100.0) for pos in index.exact.get(q, [])]
-        hits += [
-            (pos, float(score))
-            for _alias, score, pos in process.extract(
-                q, index.aliases, scorer=fuzz.WRatio, limit=fetch, score_cutoff=SCORE_CUTOFF
+        positions = set(index.exact.get(q, []))
+        for scorer in (fuzz.token_set_ratio, fuzz.token_sort_ratio):
+            positions.update(
+                pos
+                for _alias, _score, pos in process.extract(
+                    q, index.aliases, scorer=scorer, limit=fetch, score_cutoff=SCORE_CUTOFF
+                )
             )
-        ]
-        for pos, score in hits:
+        for pos in positions:
+            alias = index.aliases[pos]
+            score = name_score(q, alias)
+            if score < SCORE_CUTOFF:
+                continue
             gi = index.alias_group[pos]
-            closeness = fuzz.ratio(q, index.aliases[pos])
+            closeness = fuzz.ratio(q, alias)
             current = best.get(gi)
             if current is None or (score, closeness) > current[:2]:
                 best[gi] = (score, closeness, pos)
 
     town_n = normalise_town(town) if town else ""
     scored = []
-    for gi, (name_score, closeness, pos) in best.items():
+    for gi, (similarity, closeness, pos) in best.items():
         g = index.groups[gi]
         town_match = _town_matches(town_n, g.location_norms) if town_n else None
-        score = min(100.0, name_score + (TOWN_BONUS if town_match else 0.0))
-        scored.append((score, bool(town_match), name_score, closeness, g, pos, town_match))
+        bonus = TOWN_BONUS if town_match and similarity >= TOWN_BONUS_MIN_NAME_SCORE else 0.0
+        score = min(100.0, similarity + bonus)
+        scored.append((score, bool(town_match), similarity, closeness, g, pos, town_match))
 
     scored.sort(key=lambda t: (-t[0], not t[1], -t[2], -t[3], t[4].organisation_name.casefold()))
-    for score, _tm, name_score, _closeness, g, pos, town_match in scored[:limit]:
+    for score, _tm, similarity, _closeness, g, pos, town_match in scored[:limit]:
         result.candidates.append(
             RegisterCandidate(
                 organisation_name=g.organisation_name,
                 legal_name=g.legal_name,
                 trading_name=g.trading_name,
                 score=round(score, 1),
-                name_score=round(name_score, 1),
+                name_score=round(similarity, 1),
                 matched_on=index.alias_kind[pos],
                 town_match=town_match,
-                locations=sorted(g.locations.values(), key=lambda loc: (loc.town.casefold(), loc.county or "")),
+                locations=sorted(
+                    g.locations.values(), key=lambda loc: (loc.town.casefold(), loc.county or "")
+                ),
                 routes=sorted(g.routes),
                 type_ratings=sorted(g.type_ratings),
             )
