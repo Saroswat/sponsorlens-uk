@@ -16,8 +16,12 @@ A public web tool. A user pastes a UK job advert (text or a URL), and an AI agen
 ```powershell
 uv sync                                   # install deps (creates .venv with Python 3.14)
 uv run pytest                             # unit tests (no network, no API credits)
-uv run alembic upgrade head               # apply DB migrations
+uv run alembic upgrade head               # apply DB migrations (ingest also does this)
 uv run python -m sponsorlens ingest       # download today's register, snapshot + diff
+uv run python -m sponsorlens ingest --file path.csv          # ingest a local CSV
+uv run python -m sponsorlens search "Tesco Stores" --town Welwyn   # fuzzy register search (--json)
+uv run python -m sponsorlens changes      # licences added/removed in recent snapshots
+uv run ruff format; uv run ruff check     # format + lint
 uv run python -m sponsorlens check "<advert text>"   # agent verdict (Milestone 2+)
 uv run python evals/run.py                # agent evals — COSTS API CREDITS, run manually
 ```
